@@ -1,4 +1,4 @@
-.PHONY: install smoke test lint part1 extract eval eval-draft backend demo
+.PHONY: install smoke test lint part1 extract eval eval-draft backend frontend demo
 
 install:  ## Create the venv (Python 3.12) and install all dependencies
 	uv sync
@@ -27,6 +27,9 @@ eval-draft:  ## Same, against unreviewed ground truth; results are marked DRAFT
 
 backend:  ## Part 2 chatbot API on http://localhost:8000 (OpenAPI docs at /docs)
 	uv run uvicorn part2.backend.main:app --port 8000
+
+frontend:  ## Part 2 Gradio UI on http://localhost:7861 (needs `make backend` running)
+	uv run python -m part2.frontend.app
 
 demo:  ## Scripted HE + EN conversations against the running backend -> .cache/transcripts/
 	uv run python -m scripts.chat_client he && uv run python -m scripts.chat_client en

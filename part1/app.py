@@ -3,6 +3,10 @@
     uv run python -m part1.app        # http://localhost:7860
 """
 
+import os
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no telemetry from an app handling PII
+
 import logging
 import tempfile
 from pathlib import Path
