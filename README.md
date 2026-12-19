@@ -66,3 +66,12 @@ Mini isn't faster here either. At about 1.6¢ per form, GPT-4o's accuracy is wor
 - **Harder cases:** checkbox edge cases (several boxes ticked, "אחר" with free text) and filled-in medical sections, which are blank on all the samples.
 - **Validation precision:** how often warnings fire on correct values. The sample measures only how many errors validation catches.
 - **Regression tracking:** a fixed eval set run in CI on every prompt or model change, since every result already records the prompt version.
+
+## Part 2: Design decisions
+
+*(Expanded in the final README pass; the key decisions so far.)*
+
+- **Retrieval is routed by the model through a tool, then filtered by metadata, then ranked semantically.** The Q&A model must call `search_services` with exact category/service names from the 36-entry catalog (strict enums) and a short Hebrew keyword query. The server applies a hard filter to the user's HMO and tier, then to the named services, and ranks by ada-002 cosine similarity. The reason is measured, not assumed. On this Hebrew KB, ada-002 similarities are compressed into 0.80–0.92. An off-topic query ("knee replacement", 0.854) scores higher than the correct match for "fillings" (0.818), so a similarity threshold can't decide what is covered. Full questions retrieve worse than keywords, and English queries worse still. The measurements are in [`docs/retrieval_probe.md`](docs/retrieval_probe.md).
+- **Structural chunking.** One chunk per category × service × HMO × tier (324), plus one overview per category. Each chunk is a complete fact with its metadata, so filtering by HMO and tier is exact. The values are kept verbatim from the HTML.
+- **Collection is driven only by the LLM, and the server is the authority.** The model extracts details through `update_user_info` and asks for whatever is still missing. The server validates every value and returns the accepted, rejected and still-missing fields. Confirmation is accepted only after the user has seen the complete summary.
+- **Statelessness.** The client sends its full state with every request. The server re-validates it every time, because client-held state is untrusted.

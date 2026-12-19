@@ -65,6 +65,22 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
+FIELD_LABELS = {
+    "first_name": "first name (שם פרטי)",
+    "last_name": "last name (שם משפחה)",
+    "id_number": "ID number (תעודת זהות, 9 digits)",
+    "gender": "gender (מגדר)",
+    "age": "age (גיל, 0-120)",
+    "hmo": "health fund (קופת חולים: מכבי / מאוחדת / כללית)",
+    "hmo_card_number": "HMO card number (מספר כרטיס קופה, 9 digits)",
+    "tier": "membership tier (מסלול: זהב / כסף / ארד)",
+}
+
+
+def missing_labels(profile: UserProfile) -> list[str]:
+    return [FIELD_LABELS[f] for f in profile.missing()]
+
+
 FALLBACK_REPLY = {
     "he": "סליחה, לא הצלחתי להשלים את הבקשה. אפשר לנסות שוב?",
     "en": "Sorry, I couldn't complete that. Could you try again?",
@@ -92,7 +108,7 @@ def _render_system(profile: UserProfile) -> tuple[str, str]:
     accepted = profile.model_dump(exclude_none=True)
     text = prompt.render(
         profile=json.dumps(accepted, ensure_ascii=False) if accepted else "(none yet)",
-        missing=", ".join(profile.missing()) or "nothing; all details collected",
+        missing="; ".join(missing_labels(profile)) or "nothing; all details collected",
     )
     return text, prompt.id
 
@@ -136,6 +152,8 @@ async def run_collection(
                 result = {
                     "accepted": sorted(accepted), "rejected": errors, "warnings": warnings,
                     "missing": profile.missing(), "current_details": profile.model_dump(exclude_none=True),
+                    # Explicit instruction: the reply must request every one of these (rejected ones included).
+                    "ask_user_for": missing_labels(profile),
                 }
                 # Field names only: values are PII and stay out of the logs.
                 log_event(logger, "tool_update_user_info", round=round_no, accepted=sorted(accepted),

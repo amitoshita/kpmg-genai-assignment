@@ -10,6 +10,21 @@ from pathlib import Path
 
 import httpx
 
+# Demo check for prompt collection.v3: while collecting, every reply must ask for every missing field.
+# Keyword heuristics in Hebrew and English (prefixes, so inflections still match).
+FIELD_KEYWORDS = {
+    "first_name": ("שם", "name"), "last_name": ("שם", "name"),
+    "id_number": ("זהות", "ת.ז", "id"), "gender": ("מגדר", "מין", "gender"),
+    "age": ("גיל", "בן כמה", "בת כמה", "age", "old"), "hmo": ("קופ", "health fund", "hmo", "fund"),
+    "hmo_card_number": ("כרטיס", "card"), "tier": ("מסלול", "tier", "זהב", "gold"),
+}
+
+
+def asks_for_all(reply: str, missing: list[str]) -> list[str]:
+    """Missing fields the reply does not ask about."""
+    text = reply.lower()
+    return [f for f in missing if not any(k in text for k in FIELD_KEYWORDS[f])]
+
 SCRIPTS = {
     "he": [
         "שלום",
@@ -39,6 +54,7 @@ SCRIPTS = {
 def main(lang: str, base_url: str = "http://localhost:8000") -> None:
     state = {"phase": "collection", "user_profile": {}, "history": [], "confirmed": False}
     lines = [f"# Transcript ({lang})", ""]
+    failures: list[str] = []
     with httpx.Client(base_url=base_url, timeout=120) as client:
         for i, message in enumerate(SCRIPTS[lang]):
             payload = {**state, "message": message}
@@ -51,6 +67,10 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
             state = {"phase": body["phase"], "user_profile": body["user_profile"], "confirmed": body["confirmed"],
                      "history": state["history"] + [{"role": "user", "content": message},
                                                     {"role": "assistant", "content": body["reply"]}]}
+            if body["phase"] == "collection" and body["missing_fields"]:
+                not_asked = asks_for_all(body["reply"], body["missing_fields"])
+                if not_asked:
+                    failures.append(f"turn {i + 1}: reply did not ask for {not_asked}")
             meta = (f"phase={body['phase']} status={body['status']} missing={body['missing_fields']} "
                     f"sources={[(s['service'], s['tier']) for s in body['sources']]} "
                     f"calls={body['usage']['llm_calls']} {body['latency_ms']}ms")
@@ -60,6 +80,9 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{lang}.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {out / f'{lang}.md'}")
+    print("ask-for-all-missing check:", "PASS" if not failures else "FAIL\n  " + "\n  ".join(failures))
+    if failures:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

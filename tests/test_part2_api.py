@@ -232,3 +232,22 @@ def test_unexpected_error_returns_500_without_leaking_details(make_client):
     resp = client_no_raise.post("/v1/chat", json={"phase": "collection", "message": "hi"})
     assert resp.status_code == 500
     assert "secret" not in resp.text and resp.json()["error"]["code"] == "internal_error"
+
+
+def test_every_missing_field_is_put_in_front_of_the_model(make_client):
+    """Prompt collection.v3: the model must be able to ask for *all* missing fields in each reply."""
+    def script(req):
+        if not tool_results(req):
+            return completion(tool_calls=[("update_user_info", {**dict.fromkeys(FULL_PROFILE), "first_name": "דנה",
+                                                                "last_name": "כהן", "age": 34, "id_number": "1"})])
+        return completion("...")
+
+    client, fake = make_client(script)
+    chat(client, message="דנה כהן, בת 34, ת.ז. 1")
+    system_prompt = fake.chat_requests[0]["messages"][0]["content"]
+    assert "asks for ALL of them" in system_prompt  # v3 rule is the one in use
+    assert all(label in system_prompt for label in ("membership tier", "ID number", "health fund", "gender"))
+    ask = tool_results(fake.chat_requests[1])[0]["ask_user_for"]
+    # Everything still missing after the update, including the rejected ID, is listed for the model.
+    expected = ["ID number", "gender", "health fund", "HMO card number", "membership tier"]
+    assert [a.split(" (")[0] for a in ask] == expected
