@@ -20,10 +20,10 @@ async def _check(name: str, call: Callable[[], Awaitable[str]], max_retries: int
     started = time.perf_counter()
     try:
         detail = await with_retry(call, operation=f"smoke:{name}", max_retries=max_retries)
-        print(f"  PASS  {name:<28} {round((time.perf_counter() - started) * 1000):>6} ms  {detail}")
+        print(f"  PASS  {name:<36} {round((time.perf_counter() - started) * 1000):>6} ms  {detail}")
         return True
     except Exception as exc:  # report and continue so every resource is checked
-        print(f"  FAIL  {name:<28} {type(exc).__name__}: {str(exc)[:160]}")
+        print(f"  FAIL  {name:<36} {type(exc).__name__}: {str(exc)[:160]}")
         return False
 
 
