@@ -1,4 +1,4 @@
-.PHONY: install smoke test lint part1 extract
+.PHONY: install smoke test lint part1 extract eval eval-draft
 
 install:  ## Create the venv (Python 3.12) and install all dependencies
 	uv sync
@@ -18,3 +18,9 @@ part1:  ## Gradio UI for form 283 extraction on http://localhost:7860
 extract:  ## CLI extraction of the sample forms -> .cache/runs/*.json  (MODEL=gpt-4o-mini to switch)
 	uv run python -m part1.cli phase1_data/283_ex1.pdf phase1_data/283_ex2.pdf phase1_data/283_ex3.pdf \
 		--model $(or $(MODEL),gpt-4o) --out-dir .cache/runs
+
+eval:  ## Part 1 eval: both models x 3 runs + robustness variants (needs reviewed ground truth)
+	uv run python -m part1.eval.run_eval --models gpt-4o gpt-4o-mini --runs 3
+
+eval-draft:  ## Same, against unreviewed ground truth; results are marked DRAFT
+	uv run python -m part1.eval.run_eval --models gpt-4o gpt-4o-mini --runs 3 --allow-draft

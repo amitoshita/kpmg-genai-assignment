@@ -29,7 +29,7 @@ def test_id_digits_are_kept_exactly_as_read(raw):
 def test_id_separators_removed_but_never_truncated():
     form, notes = postprocess(_form(idNumber="0334521567ס״ב"))
     assert form.idNumber == "0334521567"
-    assert [n.field for n in notes] == ["idNumber"]
+    assert [n.field for n in notes if n.kind == "correction"] == ["idNumber"]
 
 
 # --- Phones: printed leading 0 ---------------------------------------------------------
@@ -46,6 +46,8 @@ def test_id_separators_removed_but_never_truncated():
         ("0", "", True),                       # only the printed 0
         ("", "", False),
         ("050-247-4947", "0502474947", False),  # separators only
+        ("1134567890", "1134567890", False),  # "0134567890" is not a plausible phone: left alone
+        ("6012345678", "6012345678", False),  # "0012345678" is implausible: left alone
     ],
 )
 def test_normalize_phone(raw, expected, changed):
@@ -57,7 +59,8 @@ def test_normalize_phone(raw, expected, changed):
 def test_phone_corrections_are_recorded_as_notes():
     form, notes = postprocess(_form(mobilePhone="6502474947"))
     assert form.mobilePhone == "0502474947"
-    assert notes[0].field == "mobilePhone" and notes[0].before == "6502474947"
+    note = next(n for n in notes if n.field == "mobilePhone")
+    assert note.before == "6502474947" and note.kind == "correction"
 
 
 # --- Dates ----------------------------------------------------------------------------
@@ -77,43 +80,78 @@ def test_inconsistent_dates_are_not_fixed():
 # --- Checkbox groups ------------------------------------------------------------------
 
 
-def _cb(label: str, selected: bool) -> CheckboxLabel:
-    return CheckboxLabel(selected=selected, label=label, confidence=0.99, row_text="")
+def _cb(label: str, selected: bool, ambiguity: str | None = None, row: str = "") -> CheckboxLabel:
+    return CheckboxLabel(selected=selected, label=label, confidence=0.99, row_text=row, ambiguity=ambiguity)
 
 
-FUND_BOXES_MEMBER_ONLY = [
-    _cb("הנפגע חבר בקופת חולים", True), _cb("כללית", False), _cb("מאוחדת", False),
-    _cb("מכבי", False), _cb("לאומית", False), _cb("הנפגע אינו חבר בקופת חולים", False),
-]
+FUNDS = ("כללית", "מאוחדת", "מכבי", "לאומית", "הנפגע אינו חבר בקופת חולים")
+LOCATIONS = ("במפעל", "ת. דרכים בעבודה", "ת. דרכים בדרך לעבודה/מהעבודה", "תאונה בדרך ללא רכב", "אחר")
 
 
-def test_checkbox_geometry_overrides_model_and_records_note():
-    form, notes = postprocess(
-        _form(medicalInstitutionFields__healthFundMember="הנפגע אינו חבר בקופת חולים"), FUND_BOXES_MEMBER_ONLY,
-    )
+def _group(options, ticked=(), **overrides) -> list[CheckboxLabel]:
+    return [overrides.get(o, _cb(o, o in ticked)) for o in options]
+
+
+def _by_kind(notes, kind):
+    return [n for n in notes if n.kind == kind]
+
+
+def test_disagreement_keeps_pairing_and_records_both_values():
+    boxes = [_cb("הנפגע חבר בקופת חולים", True), *_group(FUNDS)]
+    form, notes = postprocess(_form(medicalInstitutionFields__healthFundMember="הנפגע אינו חבר בקופת חולים"), boxes)
     assert form.medicalInstitutionFields.healthFundMember == ""
-    assert notes[0].field == "medicalInstitutionFields.healthFundMember"
+    [note] = _by_kind(notes, "checkbox_disagreement")
+    assert (note.before, note.after) == ("הנפגע אינו חבר בקופת חולים", "")
+
+
+def test_agreement_produces_no_checkbox_note():
+    form, notes = postprocess(_form(gender="זכר"), _group(("זכר", "נקבה"), ticked=("זכר",)))
+    assert form.gender == "זכר"
+    assert not [n for n in notes if n.field == "gender"]
 
 
 def test_model_value_kept_when_no_boxes_detected():
     form, notes = postprocess(_form(gender="נקבה"), checkboxes=[])
-    assert form.gender == "נקבה" and notes == []
+    assert form.gender == "נקבה"
+    assert {n.field for n in _by_kind(notes, "checkbox_fallback")} == {
+        "gender", "accidentLocation", "medicalInstitutionFields.healthFundMember"}
+
+
+def test_ambiguous_pairing_falls_back_to_model():
+    boxes = _group(("זכר", "נקבה"), ticked=("זכר",), **{"זכר": _cb("זכר", True, "two labels equally close")})
+    form, notes = postprocess(_form(gender="נקבה"), boxes)
+    assert form.gender == "נקבה"
+    assert "two labels equally close" in next(n for n in notes if n.field == "gender").message
+
+
+def test_missing_option_falls_back_instead_of_forcing_empty():
+    # The rotated-scan failure mode: the ticked box lost its label, the others look unticked.
+    boxes = [_cb(o, False) for o in FUNDS if o != "מאוחדת"]
+    form, notes = postprocess(_form(medicalInstitutionFields__healthFundMember="מאוחדת"), boxes)
+    assert form.medicalInstitutionFields.healthFundMember == "מאוחדת"
+    note = next(n for n in notes if n.field == "medicalInstitutionFields.healthFundMember")
+    assert note.kind == "checkbox_fallback" and "option not found: מאוחדת" in note.message
+
+
+def test_unlabeled_box_in_group_row_falls_back():
+    boxes = [*_group(("זכר", "נקבה")), _cb("", True, "no label within distance threshold", row="☒ זכר ☐ נקבה")]
+    form, _ = postprocess(_form(gender="זכר"), boxes)
+    assert form.gender == "זכר"
 
 
 def test_other_location_keeps_free_text():
-    boxes = [_cb("במפעל", False), _cb("אחר", True)]
-    form, notes = postprocess(_form(accidentLocation="מחסן של לקוח"), boxes)
-    assert form.accidentLocation == "מחסן של לקוח" and notes == []
+    form, notes = postprocess(_form(accidentLocation="מחסן של לקוח"), _group(LOCATIONS, ticked=("אחר",)))
+    assert form.accidentLocation == "מחסן של לקוח"
+    assert not [n for n in notes if n.field == "accidentLocation"]
 
 
 def test_label_matching_tolerates_ocr_spacing():
-    boxes = [_cb("ת.דרכים בעבודה", True), _cb("במפעל", False)]
+    boxes = _group(LOCATIONS, ticked=("ת. דרכים בעבודה",), **{"ת. דרכים בעבודה": _cb("ת.דרכים בעבודה", True)})
     form, _ = postprocess(_form(accidentLocation=""), boxes)
     assert form.accidentLocation == "ת. דרכים בעבודה"
 
 
 def test_two_ticks_in_a_group_keeps_model_value_and_flags_it():
-    boxes = [_cb("זכר", True), _cb("נקבה", True)]
-    form, notes = postprocess(_form(gender="זכר"), boxes)
+    form, notes = postprocess(_form(gender="זכר"), _group(("זכר", "נקבה"), ticked=("זכר", "נקבה")))
     assert form.gender == "זכר"
-    assert "2 boxes ticked" in notes[0].message
+    assert _by_kind(notes, "checkbox_multiple")[0].field == "gender"

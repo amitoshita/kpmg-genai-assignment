@@ -1,0 +1,30 @@
+{
+  "_doc": "reviewed=false means the labels are drafts: run_eval refuses them unless --allow-draft, and marks results DRAFT.",
+  "documents": {
+    "283_ex1": {
+      "source": "phase1_data/283_ex1.pdf",
+      "ground_truth": "283_ex1.json",
+      "reviewed": false
+    },
+    "283_ex2": {
+      "source": "phase1_data/283_ex2.pdf",
+      "ground_truth": "283_ex2.json",
+      "reviewed": false
+    },
+    "283_ex3": {
+      "source": "phase1_data/283_ex3.pdf",
+      "ground_truth": "283_ex3.json",
+      "reviewed": false
+    }
+  },
+  "variants": {
+    "283_ex1_jpg150": {
+      "base": "283_ex1",
+      "variant": "jpg150"
+    },
+    "283_ex1_jpg200_rot2": {
+      "base": "283_ex1",
+      "variant": "jpg200_rot2"
+    }
+  }
+}

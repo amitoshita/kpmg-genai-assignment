@@ -47,16 +47,36 @@ def _deployment(choice: str) -> str:
     return deployments.gpt4o if choice == "gpt-4o" else deployments.gpt4o_mini
 
 
-def _notes_markdown(result: PipelineResult) -> str:
-    lines = []
-    if result.notes:
-        lines.append("**Automatic corrections** (each one listed, nothing silent):")
-        for n in result.notes:
-            lines.append(f"- `{n.field}`: {n.message} (`{n.before or '∅'}` → `{n.after or '∅'}`)")
-    if result.uncertain_fields:
-        lines.append("\n**The model flagged these fields as uncertain. Please check them:**")
-        lines += [f"- `{f}`" for f in result.uncertain_fields]
-    return "\n".join(lines) or "No corrections or uncertain fields."
+_STATUS_BADGE = {"ok": "🟢 OK", "needs review": "🟡 Needs review", "errors": "🔴 Errors"}
+_LEVEL_ICON = {"error": "🔴 error", "warning": "🟡 warning", "info": "🔵 info"}
+
+
+def _validation_summary(result: PipelineResult) -> str:
+    report = result.validation
+    c = report.completeness
+    conf = [v for v in report.field_confidence.values() if v is not None]
+    lines = [
+        f"### {_STATUS_BADGE[report.status]}",
+        f"**Schema** {'valid ✓' if report.schema_valid else 'INVALID ✗'} · "
+        f"**{len(report.errors)}** errors · **{len(report.warnings)}** warnings",
+        "",
+        "| Completeness | % |",
+        "|---|---|",
+        f"| Overall | {c['overall']} |",
+        f"| Key fields (personal details, injury date/time, description) | {c['key_fields']} |",
+        f"| Claimant sections 1-4 + header dates | {c['claimant_sections']} |",
+        f"| Medical-institution section (often blank) | {c['medical_institution_section']} |",
+        "",
+        f"**OCR confidence of extracted values**: min {min(conf):.2f} · mean {sum(conf) / len(conf):.2f}"
+        if conf else "",
+    ]
+    if report.empty_fields:
+        lines.append(f"\n**Empty fields**: {', '.join(f'`{f}`' for f in report.empty_fields)}")
+    return "\n".join(lines)
+
+
+def _issue_rows(result: PipelineResult) -> list[list[str]]:
+    return [[_LEVEL_ICON[i.level], i.field, i.message] for i in result.validation.issues]
 
 
 def _metrics_markdown(result: PipelineResult) -> str:
@@ -88,7 +108,10 @@ async def extract(file_path: str | None, model_choice: str):
     out_file = Path(tempfile.mkdtemp()) / f"{path.stem}.json"
     out_file.write_text(form_json, encoding="utf-8")
     debug = f"{layout_rows(result.ocr)}\n\nCHECKBOXES\n{checkbox_summary(result.ocr)}"
-    return form_json, str(out_file), _notes_markdown(result), _metrics_markdown(result), debug, result.ocr.markdown
+    return (
+        form_json, str(out_file), _validation_summary(result), _issue_rows(result), _metrics_markdown(result),
+        debug, result.ocr.markdown,
+    )
 
 
 def build_app() -> gr.Blocks:
@@ -110,7 +133,15 @@ def build_app() -> gr.Blocks:
             with gr.Column(scale=2):
                 json_out = gr.Code(label="Extracted JSON", language="json", elem_id="json-out", lines=30)
                 download_out = gr.File(label="Download JSON")
-                notes_out = gr.Markdown(label="Review notes")
+            with gr.Column(scale=2):
+                gr.Markdown("## Validation report")
+                summary_out = gr.Markdown()
+                issues_out = gr.Dataframe(
+                    headers=["Level", "Field", "Finding"], datatype=["str", "str", "str"], wrap=True,
+                    column_widths=["14%", "26%", "60%"], label="Findings (errors, then warnings, then corrections)",
+                )
+        with gr.Row():
+            with gr.Column():
                 with gr.Accordion("OCR details (what the model saw)", open=False):
                     layout_out = gr.Textbox(label="Layout rows + checkbox pairing", lines=20,
                                             rtl=True)
@@ -118,7 +149,7 @@ def build_app() -> gr.Blocks:
                                               rtl=True)
         run_btn.click(
             extract, inputs=[file_in, model_in],
-            outputs=[json_out, download_out, notes_out, metrics_out, layout_out, markdown_out],
+            outputs=[json_out, download_out, summary_out, issues_out, metrics_out, layout_out, markdown_out],
         )
     return demo
 

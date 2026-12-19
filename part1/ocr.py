@@ -52,13 +52,15 @@ class OcrResult:
     lines: list[OcrLine] = field(default_factory=list)
     selection_marks: list[OcrSelectionMark] = field(default_factory=list)
     page_sizes: dict[int, tuple[float, float]] = field(default_factory=dict)  # page -> (width, height)
+    page_angles: dict[int, float] = field(default_factory=dict)  # page -> skew in degrees (DI `angle`)
     latency_ms: int = 0
 
     @classmethod
     def from_analyze_result(cls, result: AnalyzeResult, latency_ms: int = 0) -> "OcrResult":
-        words, lines, marks, sizes = [], [], [], {}
+        words, lines, marks, sizes, angles = [], [], [], {}, {}
         for page in result.pages or []:
             sizes[page.page_number] = (page.width or 1.0, page.height or 1.0)
+            angles[page.page_number] = page.angle or 0.0
             for w in page.words or []:
                 words.append(OcrWord(w.content, w.confidence, list(w.polygon or []), page.page_number))
             for ln in page.lines or []:
@@ -73,6 +75,7 @@ class OcrResult:
             lines=lines,
             selection_marks=marks,
             page_sizes=sizes,
+            page_angles=angles,
             latency_ms=latency_ms,
         )
 
@@ -87,6 +90,7 @@ class OcrResult:
             lines=[OcrLine(**ln) for ln in data["lines"]],
             selection_marks=[OcrSelectionMark(**m) for m in data["selection_marks"]],
             page_sizes={int(k): tuple(v) for k, v in data["page_sizes"].items()},
+            page_angles={int(k): v for k, v in data.get("page_angles", {}).items()},
             latency_ms=data.get("latency_ms", 0),
         )
 

@@ -9,13 +9,16 @@ Values the person wrote are never changed in meaning. Every rule that alters a v
   on the sample forms). We restore that printed digit; we never alter handwritten digits.
 * Dates: non-digits stripped, single-digit day/month zero-padded.
 * Checkbox fields (gender, accident location, health fund): decided from the geometric
-  checkbox->label pairing (`part1.layout`), which is deterministic and was correct on every
-  sample; the LLM's value is the fallback when the group has no detected boxes, and every
-  disagreement is recorded as a note.
+  checkbox->label pairing (`part1.layout`) **only when it is unambiguous** - every option of
+  the group found exactly once with a reliable label and at most one box ticked. Otherwise the
+  LLM's value is kept and a note says why. Disagreements are kept as notes (kind
+  "checkbox_disagreement") and become validation warnings: they are an accuracy signal.
+* Phones: the printed-0 fix applies only if the result is a plausible Israeli number.
 """
 
 import re
 from dataclasses import dataclass
+from typing import Literal
 
 from part1.layout import CheckboxLabel
 from part1.schema import DateParts, Form283
@@ -43,16 +46,25 @@ def _label_key(text: str) -> str:
     return re.sub(r"[\s.\-/:]", "", normalize_he(text))
 
 
+NoteKind = Literal["correction", "checkbox_disagreement", "checkbox_fallback", "checkbox_multiple"]
+
+
 @dataclass(frozen=True)
 class Note:
     field: str
     message: str
     before: str
     after: str
+    kind: NoteKind = "correction"
 
 
 def _strip_all(data: dict) -> dict:
     return {k: _strip_all(v) if isinstance(v, dict) else v.strip() for k, v in data.items()}
+
+
+# After restoring the printed 0 the number must look like an Israeli phone: 0 + area/prefix digit
+# 2-9 + 7 or 8 more digits. If not, we leave the digits alone and validation flags the field.
+_PLAUSIBLE_PHONE = re.compile(r"^0[2-9]\d{7,8}$")
 
 
 def normalize_phone(raw: str) -> tuple[str, str | None]:
@@ -61,9 +73,9 @@ def normalize_phone(raw: str) -> tuple[str, str | None]:
     if digits in ("", "0"):
         return "", ("only the printed 0 / no digits" if raw else None)
     if digits[0] != "0":
-        if len(digits) == 10:
+        if len(digits) == 10 and _PLAUSIBLE_PHONE.match("0" + digits[1:]):
             return "0" + digits[1:], f"first box is a printed 0; OCR read it as '{digits[0]}'"
-        if len(digits) == 9:
+        if len(digits) == 9 and _PLAUSIBLE_PHONE.match("0" + digits):
             return "0" + digits, "printed leading 0 was not captured by OCR"
     return digits, None
 
@@ -77,14 +89,33 @@ def _normalize_date(parts: DateParts) -> DateParts:
     )
 
 
-def checkbox_value(group: tuple[str, ...], checkboxes: list[CheckboxLabel]) -> tuple[str, int] | None:
-    """(selected option, number selected) for a group, or None if none of its boxes were detected."""
+@dataclass(frozen=True)
+class GroupDecision:
+    value: str | None  # the ticked option ("" = none ticked); None = geometry can't decide
+    n_selected: int
+    reason: str  # why it could not decide, for the note
+
+
+def checkbox_value(group: tuple[str, ...], checkboxes: list[CheckboxLabel]) -> GroupDecision:
+    """Decide a checkbox group from geometry, refusing whenever the evidence is incomplete."""
     keys = {_label_key(option): option for option in group}
     found = [cb for cb in checkboxes if _label_key(cb.label) in keys]
     if not found:
-        return None
+        return GroupDecision(None, 0, "no checkboxes of this group detected")
+    unreliable = [cb for cb in found if not cb.reliable]
+    # Boxes with no usable label sitting in this group's row could be this group's options.
+    orphans = [cb for cb in checkboxes if not cb.label and any(o in cb.row_text for o in group)]
+    seen = [keys[_label_key(cb.label)] for cb in found]
+    missing = [o for o in group if o not in seen]
+    duplicated = {o for o in seen if seen.count(o) > 1}
     selected = [keys[_label_key(cb.label)] for cb in found if cb.selected]
-    return (selected[0] if len(selected) == 1 else ""), len(selected)
+    if unreliable or orphans or missing or duplicated:
+        problems = [cb.ambiguity for cb in unreliable] + (["unlabeled box in this row"] if orphans else [])
+        problems += [f"option not found: {o}" for o in missing] + [f"option found twice: {o}" for o in duplicated]
+        return GroupDecision(None, len(selected), "; ".join(p for p in problems if p))
+    if len(selected) > 1:
+        return GroupDecision(None, len(selected), f"{len(selected)} boxes ticked in this group")
+    return GroupDecision(selected[0] if selected else "", len(selected), "")
 
 
 def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) -> tuple[Form283, list[Note]]:
@@ -103,19 +134,20 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
                 notes.append(Note(path, reason, old, new))
 
     for path, group in CHECKBOX_GROUPS.items():
-        decided = checkbox_value(group, checkboxes or [])
-        if decided is None:
-            continue  # no boxes detected for this group (e.g. poor scan): keep the LLM's reading
-        value, n_selected = decided
         llm_value = get_field(path)
-        if n_selected > 1:
-            notes.append(Note(path, f"{n_selected} boxes ticked in this group; kept the model's reading",
-                              llm_value, llm_value))
-        elif value == _OTHER and llm_value and llm_value not in group:
+        decision = checkbox_value(group, checkboxes or [])
+        if decision.value is None:
+            kind: NoteKind = "checkbox_multiple" if decision.n_selected > 1 else "checkbox_fallback"
+            notes.append(Note(path, f"checkbox pairing not used ({decision.reason}); kept the model's reading",
+                              llm_value, llm_value, kind))
+        elif decision.value == _OTHER and llm_value and llm_value not in group:
             continue  # "other" ticked: the model's free-text description is the value
-        elif value != llm_value:
-            set_field(path, value, "set from the ticked checkbox (geometric label pairing); "
-                                   "model read it differently")
+        elif decision.value != llm_value:
+            data_path = path.split(".")
+            target = data if len(data_path) == 1 else data[data_path[0]]
+            target[data_path[-1]] = decision.value
+            notes.append(Note(path, "checkbox pairing and model disagree; kept the checkbox pairing",
+                              llm_value, decision.value, "checkbox_disagreement"))
 
     set_field("idNumber", digits_only(data["idNumber"]), "removed non-digit characters")
     for name in _PHONE_FIELDS:

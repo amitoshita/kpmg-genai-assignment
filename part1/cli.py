@@ -29,6 +29,7 @@ async def main(files: list[Path], model: str, out_dir: Path | None) -> None:
                 "form": result.form.model_dump(),
                 "postprocess_notes": [n.__dict__ for n in result.notes],
                 "uncertain_fields": result.uncertain_fields,
+                "validation": result.validation.to_dict(),
                 "timings_ms": result.timings_ms,
                 "tokens": result.extraction.usage.__dict__,
                 "prompt_version": result.extraction.prompt_version,

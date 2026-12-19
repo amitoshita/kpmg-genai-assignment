@@ -20,6 +20,7 @@ from part1.layout import checkbox_labels
 from part1.ocr import OcrResult, run_ocr
 from part1.postprocess import Note, postprocess
 from part1.schema import Form283
+from part1.validation import ValidationReport, validate
 from shared.logging import log_event, request_id_var
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ class PipelineResult:
     uncertain_fields: list[str]
     ocr: OcrResult
     extraction: ExtractionResult
+    validation: ValidationReport
     timings_ms: dict[str, int] = field(default_factory=dict)
     ocr_cached: bool = False
 
@@ -94,16 +96,20 @@ class ExtractionPipeline:
             ocr_ms = round((time.perf_counter() - started) * 1000)
             extraction = await extract_fields(self._openai, deployment, ocr, max_retries=self._max_retries)
             form, notes = postprocess(extraction.response.form, checkbox_labels(ocr))
+            report = validate(form, notes=notes, uncertain_fields=extraction.response.uncertain_fields, ocr=ocr)
             total_ms = round((time.perf_counter() - started) * 1000)
 
             log_event(logger, "pipeline_done", source=source, ocr_cached=cached, ocr_ms=ocr_ms,
-                      llm_ms=extraction.latency_ms, total_ms=total_ms, postprocess_notes=len(notes))
+                      llm_ms=extraction.latency_ms, total_ms=total_ms, postprocess_notes=len(notes),
+                      validation_status=report.status, errors=len(report.errors), warnings=len(report.warnings),
+                      completeness=report.completeness["overall"])
             return PipelineResult(
                 form=form,
                 notes=notes,
                 uncertain_fields=extraction.response.uncertain_fields,
                 ocr=ocr,
                 extraction=extraction,
+                validation=report,
                 timings_ms={"ocr": ocr_ms, "llm": extraction.latency_ms, "total": total_ms},
                 ocr_cached=cached,
             )
