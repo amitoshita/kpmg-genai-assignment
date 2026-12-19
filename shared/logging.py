@@ -62,7 +62,7 @@ def setup_logging(level: str = "INFO", log_dir: Path | None = None, filename: st
         root.addHandler(file_handler)
 
     # Third-party HTTP libraries log full URLs/headers at INFO; keep them quiet.
-    for noisy in ("httpx", "httpcore", "azure", "openai", "urllib3"):
+    for noisy in ("httpx", "httpx2", "httpcore", "azure", "openai", "urllib3", "aiohttp"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     root._kpmg_configured = True  # type: ignore[attr-defined]
 
