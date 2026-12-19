@@ -1,4 +1,4 @@
-.PHONY: install smoke test lint part1 extract eval eval-draft
+.PHONY: install smoke test lint part1 extract eval eval-draft backend demo
 
 install:  ## Create the venv (Python 3.12) and install all dependencies
 	uv sync
@@ -24,3 +24,9 @@ eval:  ## Part 1 eval: both models x 3 runs + robustness variants (needs reviewe
 
 eval-draft:  ## Same, against unreviewed ground truth; results are marked DRAFT
 	uv run python -m part1.eval.run_eval --models gpt-4o gpt-4o-mini --runs 3 --allow-draft
+
+backend:  ## Part 2 chatbot API on http://localhost:8000 (OpenAPI docs at /docs)
+	uv run uvicorn part2.backend.main:app --port 8000
+
+demo:  ## Scripted HE + EN conversations against the running backend -> .cache/transcripts/
+	uv run python -m scripts.chat_client he && uv run python -m scripts.chat_client en

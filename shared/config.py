@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     enforce_id_checksum: bool = False
     backend_url: str = "http://localhost:8000"
 
+    # Part 2 service
+    chat_model: str = Field(default="gpt-4o", pattern="^(gpt-4o|gpt-4o-mini)$")
+    max_concurrent_llm_calls: int = Field(default=16, ge=1)
+    chat_request_timeout_s: float = Field(default=90.0, gt=0)
+
     def missing_azure_settings(self) -> list[str]:
         """Names of required Azure settings that are empty (values are never returned)."""
         required = {
