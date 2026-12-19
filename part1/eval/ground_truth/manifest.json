@@ -4,17 +4,17 @@
     "283_ex1": {
       "source": "phase1_data/283_ex1.pdf",
       "ground_truth": "283_ex1.json",
-      "reviewed": false
+      "reviewed": true
     },
     "283_ex2": {
       "source": "phase1_data/283_ex2.pdf",
       "ground_truth": "283_ex2.json",
-      "reviewed": false
+      "reviewed": true
     },
     "283_ex3": {
       "source": "phase1_data/283_ex3.pdf",
       "ground_truth": "283_ex3.json",
-      "reviewed": false
+      "reviewed": true
     }
   },
   "variants": {

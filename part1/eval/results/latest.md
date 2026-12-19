@@ -1,6 +1,4 @@
-# Part 1 evaluation (20261219-135850)
-
-> **DRAFT**: the ground truth has not been reviewed yet, so these numbers are provisional.
+# Part 1 evaluation (20261219-140802)
 
 5 documents (283_ex1, 283_ex2, 283_ex3, 283_ex1_jpg150, 283_ex1_jpg200_rot2) × 3 runs per model. Accuracy is computed on the 3 original forms, and robustness variants are reported per document. Lenient = exact, or a fuzzy ratio ≥ 90 for the four long free-text fields.
 
@@ -11,14 +9,14 @@
 | Exact accuracy (%) | 100.0 | 97.1 |
 | Lenient accuracy (%) | 100.0 | 97.1 |
 | Run-to-run consistency (%) | 100.0 | 100.0 |
-| LLM latency p50 (ms) | 2386 | 2479 |
-| LLM latency p95 (ms) | 2856 | 2649 |
+| LLM latency p50 (ms) | 2136 | 2768 |
+| LLM latency p95 (ms) | 2943 | 3152 |
 | OCR latency p50, uncached (ms) | n/a (cached) | n/a (cached) |
-| Avg prompt / completion tokens | 5350 / 271 | 5350 / 271 |
-| Est. cost per document (USD) | 0.01609 | 0.00097 |
+| Avg prompt / completion tokens | 5350 / 269 | 5350 / 272 |
+| Est. cost per document (USD) | 0.01606 | 0.00097 |
 | Checkbox pairing vs model disagreements | 3 | 3 |
 | Checkbox groups left to the model (fallback) | 0 | 0 |
-| Extraction errors flagged by validation (no ground truth needed) | 0/0 | 25/25 |
+| Extraction errors flagged by validation (no ground truth needed) | 0/0 | 24/24 |
 | Errors (missed / hallucinated / wrong) | 0 / 0 / 0 | 0 / 6 / 3 |
 
 ## Accuracy per document (lenient %)
@@ -29,7 +27,7 @@
 | 283_ex2 | 100.0 | 97.1 |
 | 283_ex3 | 100.0 | 100.0 |
 | 283_ex1_jpg150 | 100.0 | 91.4 |
-| 283_ex1_jpg200_rot2 | 100.0 | 93.3 |
+| 283_ex1_jpg200_rot2 | 100.0 | 94.3 |
 
 ## Accuracy per field (lenient %, original forms)
 
@@ -75,7 +73,7 @@
 
 **gpt-4o**: 0 field errors
 
-**gpt-4o-mini**: 25 field errors
+**gpt-4o-mini**: 24 field errors
 - 283_ex1 run 1 `dateOfBirth.day` (wrong): expected `02`, got `20`
 - 283_ex1 run 1 `signature` (hallucinated): expected ``, got `חתימהX`
 - 283_ex1 run 2 `dateOfBirth.day` (wrong): expected `02`, got `20`
@@ -95,7 +93,6 @@
 - 283_ex1_jpg150 run 3 `dateOfBirth.month` (wrong): expected `02`, got `01`
 - 283_ex1_jpg150 run 3 `signature` (hallucinated): expected ``, got `חתימה X`
 - 283_ex1_jpg200_rot2 run 1 `dateOfBirth.day` (wrong): expected `02`, got `20`
-- 283_ex1_jpg200_rot2 run 1 `dateOfBirth.month` (wrong): expected `02`, got `01`
 - 283_ex1_jpg200_rot2 run 1 `signature` (hallucinated): expected ``, got `טננהוים יהודה`
 - 283_ex1_jpg200_rot2 run 2 `dateOfBirth.day` (wrong): expected `02`, got `20`
 - 283_ex1_jpg200_rot2 run 2 `signature` (hallucinated): expected ``, got `טננהוים יהודה`
