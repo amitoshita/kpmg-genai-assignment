@@ -11,9 +11,19 @@ Two production-minded GenAI services, built only on the native Azure SDKs: `open
 
 The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 
+## Highlights
+- **Part 1 accuracy:** GPT-4o scores **100%** on author-reviewed ground truth (3 forms × 3 runs), including a 150-DPI JPG and a 2°-rotated scan of the same form ([details](#evaluation-make-eval)).
+- **Validation without ground truth:** the validation layer flagged **every** GPT-4o-mini extraction error (24/24) on its own, and data issues (impossible date order, 10-digit IDs) are reported, never silently "fixed".
+- **Deterministic checkboxes:** gender, accident location and health fund come from checkbox geometry, de-skewed and with ambiguity detection. When the evidence is incomplete, the code falls back to the LLM instead of guessing.
+- **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
+- **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
+- **Q&A eval: 100% of answered turns pass** every check (routing, isolation, figures, extensions, off-KB refusals, profile changes) across 19 hard cases × 3 runs. The single failure was a rate-limit 503 from the shared deployment ([details](#evaluation-make-eval-qa)).
+- **Engineering:** Docker Compose for all three services, 221 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
+
 ---
 
 ## Contents
+- [Highlights](#highlights)
 - [Quick start](#quick-start)
 - [Architecture](#architecture)
 - [Part 1: Form 283 extraction](#part-1-form-283-extraction)
@@ -32,7 +42,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python
 make install             # uv sync (Python 3.12 + locked dependencies)
 cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
 make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
-make test                # 217 tests, all Azure calls mocked
+make test                # 221 tests, all Azure calls mocked
 ```
 
 | Command | What it does | URL |
@@ -53,7 +63,7 @@ docker compose up --build
 ```
 This starts three services from one image: `backend` on :8000, `frontend` on :7861 and `part1` on :7860. The frontend reaches the backend by its service name (`BACKEND_URL=http://backend:8000`) and starts only once the backend's healthcheck reports the knowledge base loaded. Azure settings are injected at runtime from `.env` (`env_file`) and are never copied into the image; `.dockerignore` excludes `.env`, the venv, caches and logs. The image installs runtime dependencies only, from `uv.lock`, and runs as a non-root user. Named volumes keep the embedding cache, the OCR cache and the logs across restarts.
 
-On macOS with Homebrew (`brew install colima docker docker-compose`, then `colima start`), `docker compose` only works after registering the plugin. Add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`; Homebrew prints this instruction when it installs compose.
+<sub>Homebrew/colima users (not needed with Docker Desktop): add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json` so `docker compose` finds the plugin.</sub>
 
 If a port is already taken, override the host side, e.g. `BACKEND_HOST_PORT=18000 FRONTEND_HOST_PORT=17861 PART1_HOST_PORT=17860 docker compose up --build`. This was verified end to end with `docker compose up --build` (Docker 29, Compose 5.8, colima on macOS arm64), building from a clean state with no cached image:
 - the image builds
@@ -164,7 +174,7 @@ The full pipeline runs 3 times per input per model, and every one of the 35 leaf
 
 **Sample size.** Accuracy comes from **3 filled sample forms plus 2 robustness variants** of ex1: page 1 as a 150-DPI JPG, and a 200-DPI JPG rotated 2°. That is 5 inputs and 175 field comparisons per run, all one template, all typed Hebrew. 100% here means "no errors observed", not "error rate below some bound".
 
-**Ground truth.** The labels were drafted from model output, then corrected and signed off by a person against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review; unreviewed labels are refused unless `--allow-draft` is passed, and draft results are marked DRAFT. Labels follow the same "as written" rules as extraction.
+**Ground truth.** The labels were drafted from model output, then corrected and signed off by me (the author) against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review; unreviewed labels are refused unless `--allow-draft` is passed, and draft results are marked DRAFT. Labels follow the same "as written" rules as extraction.
 
 **Scoring.**
 - **Strict:** equal after Hebrew normalisation (NFC, ״→", ׳→', niqqud and bidi marks removed, whitespace collapsed), and digit by digit for numeric fields.
@@ -314,8 +324,8 @@ The eval uses a small, hand-designed case set. A production eval would add real 
   - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
   - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
 - **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
-- **Tests:** `make test` runs **217 tests** with no network access:
-  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (26); validation (28); schema compliance against the README and the pipeline with fakes (8)
+- **Tests:** `make test` runs **221 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (26); validation (28); schema compliance against the README and the pipeline with fakes (8); Hebrew rendering of the validation findings (4)
   - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500 and OpenAPI (25); frontend logic with the backend mocked over HTTP (10); eval-checker negative controls and the link sanitizer (9)
   - shared: retry, logging, prompts and Hebrew text (15)
 
