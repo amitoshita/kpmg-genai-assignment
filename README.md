@@ -109,6 +109,7 @@ tests/           pytest suites per module, fixtures with real Document Intellige
 
 ### Part 1: extraction pipeline (`part1/pipeline.py`)
 ```mermaid
+%%{init: {"flowchart": {"diagramPadding": 70}}}%%
 flowchart LR
   UI1["Gradio UI / CLI"] --> OCR["OCR<br/>Document Intelligence<br/>prebuilt-layout"]
   OCR --> LAY["Layout view<br/>visual rows +<br/>checkbox pairing"]
@@ -121,6 +122,7 @@ flowchart LR
 
 ### Part 2: chatbot service (`part2/backend`)
 ```mermaid
+%%{init: {"flowchart": {"diagramPadding": 70}}}%%
 flowchart LR
   FE["Gradio frontend<br/>all session state in gr.State"] -->|"POST /v1/chat<br/>phase, profile, history, message"| API["FastAPI /v1/chat<br/>stateless, re-validates<br/>the client profile"]
   API <-->|"prompt + tools / tool calls"| LLM["GPT-4o"]
@@ -157,6 +159,7 @@ stateDiagram-v2
 ### One Q&A turn (`phases/qa.py`)
 The first LLM call uses `tool_choice=required`, so the model must either search or change a detail.
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 140, "diagramMarginY": 50}}}%%
 sequenceDiagram
   participant B as Browser
   participant F as FastAPI /v1/chat
