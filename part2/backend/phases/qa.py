@@ -27,6 +27,7 @@ from part2.backend.phases.collection import TOOLS as COLLECTION_TOOLS
 from part2.backend.phases.collection import missing_labels
 from part2.backend.validators import TIERS, validate_updates
 from shared.logging import log_event
+from shared.metrics import COLLECTION_REJECTED, QA_ANSWERS
 from shared.prompts import load_prompt
 
 logger = logging.getLogger(__name__)
@@ -216,7 +217,10 @@ async def run_qa(
     if removed:
         log_event(logger, "qa_unknown_links_removed", level=logging.WARNING, urls=removed)
     if changed:  # answers based on the old details are not shown; the user must confirm the new ones first
+        QA_ANSWERS.labels("profile_change").inc()
         return QaResult(text, profile, profile_changed=True)
+    # Grounded in catalog records, or no catalog match (off-KB: the model says it is not covered).
+    QA_ANSWERS.labels("routed" if cited_hits else "off_kb").inc()
     benefit_hits = [h for h in cited_hits if h.chunk.kind == "benefit"]
     sources = [
         Source(category=h.chunk.category, service=h.chunk.service, hmo=h.chunk.hmo, tier=h.chunk.tier,
@@ -230,6 +234,8 @@ async def run_qa(
 
 def _apply_profile_change(profile: UserProfile, args: dict[str, Any], enforce_id_checksum: bool) -> dict[str, Any]:
     accepted, errors, warnings = validate_updates(args, enforce_id_checksum=enforce_id_checksum)
+    for name in errors:
+        COLLECTION_REJECTED.labels(name).inc()
     applied = {k: v for k, v in accepted.items() if getattr(profile, k) != v}
     log_event(logger, "tool_request_profile_change", applied=sorted(applied), rejected=sorted(errors),
               unchanged=sorted(set(accepted) - set(applied)))

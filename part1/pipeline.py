@@ -22,6 +22,7 @@ from part1.postprocess import Note, postprocess
 from part1.schema import Form283
 from part1.validation import ValidationReport, validate
 from shared.logging import log_event, request_id_var
+from shared.pricing import estimate_cost_usd
 from shared.text import atomic_write_bytes
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,21 @@ class PipelineResult:
     validation: ValidationReport
     timings_ms: dict[str, int] = field(default_factory=dict)
     ocr_cached: bool = False
+
+    @property
+    def cost_usd(self) -> float | None:
+        u = self.extraction.usage
+        return estimate_cost_usd(self.extraction.model_version, u.prompt_tokens, u.completion_tokens)
+
+    def summary_line(self, source: str) -> str:
+        """One-line run summary for the CLI and logs (OCR/LLM latency, tokens, cost, validation)."""
+        t, u = self.timings_ms, self.extraction.usage
+        cached = " (cached)" if self.ocr_cached else ""
+        cost = f"~${self.cost_usd:.4f}" if self.cost_usd is not None else "cost n/a"
+        return (f"{source}: OCR {t['ocr']} ms{cached} | LLM {t['llm']} ms | total {t['total']} ms | "
+                f"tokens {u.prompt_tokens}/{u.completion_tokens} | {cost} | {self.extraction.model_version} | "
+                f"validation: {self.validation.status} ({len(self.validation.errors)} errors, "
+                f"{len(self.validation.warnings)} warnings)")
 
     def form_json(self) -> str:
         return json.dumps(self.form.model_dump(), ensure_ascii=False, indent=2)
@@ -103,6 +119,10 @@ class ExtractionPipeline:
 
             log_event(logger, "pipeline_done", source=source, ocr_cached=cached, ocr_ms=ocr_ms,
                       llm_ms=extraction.latency_ms, total_ms=total_ms, postprocess_notes=len(notes),
+                      model=extraction.model_version, prompt_tokens=extraction.usage.prompt_tokens,
+                      completion_tokens=extraction.usage.completion_tokens,
+                      cost_usd=estimate_cost_usd(extraction.model_version, extraction.usage.prompt_tokens,
+                                                 extraction.usage.completion_tokens),
                       validation_status=report.status, errors=len(report.errors), warnings=len(report.warnings),
                       completeness=report.completeness["overall"])
             return PipelineResult(

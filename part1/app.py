@@ -166,9 +166,10 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
     meta = ""
     if metrics:
         cached = " (cache)" if metrics["ocr_cached"] else ""
+        cost = f' · ~${metrics["cost_usd"]:.4f}' if metrics.get("cost_usd") is not None else ""
         meta = (f'<details class="debug" dir="ltr"><summary>{esc(metrics["model_version"])} · {metrics["total_ms"]} ms'
                 f'</summary><div class="muted">OCR {metrics["ocr_ms"]} ms{cached} · LLM {metrics["llm_ms"]} ms · '
-                f'tokens {metrics["prompt_tokens"]}/{metrics["completion_tokens"]} · '
+                f'tokens {metrics["prompt_tokens"]}/{metrics["completion_tokens"]}{cost} · '
                 f'prompt <code>{esc(metrics["prompt_version"])}</code></div></details>')
     return (f'<div class="card" dir="{direction(lang)}"><h3>{iso_html(t["report"])}</h3>{banner}{head}'
             f'<h3 style="font-size:0.95rem">{iso_html(t["completeness"])}</h3>{bars}{conf_line}'
@@ -213,7 +214,7 @@ def _metrics(result: PipelineResult) -> dict[str, Any]:
     t, u = result.timings_ms, result.extraction.usage
     return {"model_version": result.extraction.model_version, "prompt_version": result.extraction.prompt_version,
             "ocr_ms": t["ocr"], "llm_ms": t["llm"], "total_ms": t["total"], "ocr_cached": result.ocr_cached,
-            "prompt_tokens": u.prompt_tokens, "completion_tokens": u.completion_tokens}
+            "prompt_tokens": u.prompt_tokens, "completion_tokens": u.completion_tokens, "cost_usd": result.cost_usd}
 
 
 # --- events ---------------------------------------------------------------------------

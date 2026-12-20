@@ -17,6 +17,7 @@ from part2.backend.llm import LLM, UsageMeter
 from part2.backend.models import LLM_CONTEXT_MESSAGES, ChatMessage, UserProfile
 from part2.backend.validators import PROFILE_FIELDS, validate_updates
 from shared.logging import log_event
+from shared.metrics import COLLECTION_REJECTED
 from shared.prompts import load_prompt
 
 logger = logging.getLogger(__name__)
@@ -146,6 +147,8 @@ async def run_collection(
                 args = {}
             if call.function.name == "update_user_info":
                 accepted, errors, warnings = validate_updates(args, enforce_id_checksum=enforce_id_checksum)
+                for name in errors:
+                    COLLECTION_REJECTED.labels(name).inc()
                 updated = profile.model_copy(update=accepted)
                 changed_this_turn |= updated != profile
                 profile = updated

@@ -10,6 +10,7 @@ from openai import AsyncAzureOpenAI
 from openai.types.chat import ChatCompletionMessage
 
 from shared.logging import log_event
+from shared.metrics import LLM_CALLS, LLM_LATENCY, LLM_TOKENS, operation_name
 from shared.retry import with_retry
 
 logger = logging.getLogger(__name__)
@@ -48,9 +49,20 @@ class LLM:
                 return await self.client.chat.completions.create(**kwargs)
 
         started = time.perf_counter()
-        completion = await with_retry(call, operation=operation, max_retries=self.max_retries)
-        latency_ms = round((time.perf_counter() - started) * 1000)
+        op = operation_name(operation)
+        try:
+            completion = await with_retry(call, operation=operation, max_retries=self.max_retries)
+        except Exception:
+            LLM_CALLS.labels(op, "error").inc()
+            raise
+        elapsed = time.perf_counter() - started
+        latency_ms = round(elapsed * 1000)
+        LLM_CALLS.labels(op, "ok").inc()
+        LLM_LATENCY.labels(op).observe(elapsed)
         usage = completion.usage
+        if usage:
+            LLM_TOKENS.labels(self.deployment, "prompt").inc(usage.prompt_tokens)
+            LLM_TOKENS.labels(self.deployment, "completion").inc(usage.completion_tokens)
         meter.llm_calls += 1
         meter.prompt_tokens += usage.prompt_tokens if usage else 0
         meter.completion_tokens += usage.completion_tokens if usage else 0

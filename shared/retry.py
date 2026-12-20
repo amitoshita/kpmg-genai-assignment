@@ -14,6 +14,7 @@ import openai
 from azure.core.exceptions import HttpResponseError, ServiceRequestError, ServiceResponseError
 
 from shared.logging import log_event
+from shared.metrics import AZURE_FAILURES, AZURE_RETRIES, operation_name
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,7 @@ async def with_retry[T](
             return await call()
         except Exception as exc:
             if attempt >= max_retries or not is_retryable(exc):
+                AZURE_FAILURES.labels(operation_name(operation), type(exc).__name__).inc()
                 log_event(
                     logger, "azure_call_failed", level=logging.ERROR, operation=operation,
                     attempt=attempt + 1, error_type=type(exc).__name__,
@@ -75,6 +77,7 @@ async def with_retry[T](
                 raise
             delay = retry_after_seconds(exc) or backoff_delay(attempt, base_delay_s)
             delay = min(delay, MAX_BACKOFF_S)
+            AZURE_RETRIES.labels(operation_name(operation), type(exc).__name__).inc()
             log_event(
                 logger, "azure_call_retry", level=logging.WARNING, operation=operation,
                 attempt=attempt + 1, error_type=type(exc).__name__,

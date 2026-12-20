@@ -31,6 +31,7 @@ from part1.schema import leaf_paths
 from shared.azure_clients import Deployments, make_document_intelligence_client, make_openai_client
 from shared.config import REPO_ROOT, get_settings
 from shared.logging import setup_logging
+from shared.pricing import PRICES_PER_1M
 from shared.text import digits_only, normalize_he
 
 EVAL_DIR = Path(__file__).parent
@@ -45,9 +46,7 @@ NUMERIC_FIELDS = {
 FREE_TEXT_FIELDS = {"jobType", "accidentAddress", "accidentDescription", "injuredBodyPart"}
 FUZZY_THRESHOLD = 90
 
-# USD per 1M tokens (input, output). List-price assumption for Azure OpenAI global deployments;
-# update to your contract prices. Used only for the relative cost comparison.
-PRICES = {"gpt-4o": (2.50, 10.00), "gpt-4o-mini": (0.15, 0.60)}
+PRICES = PRICES_PER_1M  # shared list-price assumptions (shared/pricing.py)
 
 
 @dataclass(frozen=True)

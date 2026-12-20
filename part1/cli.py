@@ -6,6 +6,7 @@
 import argparse
 import asyncio
 import json
+import sys
 from pathlib import Path
 
 from part1.pipeline import ExtractionPipeline
@@ -25,6 +26,7 @@ async def main(files: list[Path], model: str, out_dir: Path | None) -> None:
     try:
         for path in files:
             result = await pipeline.run(path.read_bytes(), deployment, source=path.name)
+            print(result.summary_line(path.name), file=sys.stderr if out_dir is None else sys.stdout, flush=True)
             payload = {
                 "form": result.form.model_dump(),
                 "postprocess_notes": [n.__dict__ for n in result.notes],
@@ -33,6 +35,7 @@ async def main(files: list[Path], model: str, out_dir: Path | None) -> None:
                 "timings_ms": result.timings_ms,
                 "tokens": result.extraction.usage.__dict__,
                 "prompt_version": result.extraction.prompt_version,
+                "cost_usd_estimate": result.cost_usd,
             }
             text = json.dumps(payload, ensure_ascii=False, indent=2)
             if out_dir:

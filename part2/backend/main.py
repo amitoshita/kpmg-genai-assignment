@@ -19,8 +19,9 @@ from typing import Annotated, Literal
 import openai
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from openai import AsyncAzureOpenAI
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from part2.backend.kb.index import KnowledgeIndex
 from part2.backend.kb.parser import load_knowledge_base
@@ -31,12 +32,14 @@ from part2.backend.phases.qa import run_qa
 from shared.azure_clients import Deployments, make_openai_client
 from shared.config import REPO_ROOT, Settings, get_settings
 from shared.logging import log_event, request_id_var, setup_logging
+from shared.metrics import HTTP_LATENCY, HTTP_REQUESTS, REGISTRY, RuntimeStats
 from shared.text import contains_hebrew
 
 logger = logging.getLogger(__name__)
 VERSION = "1.0.0"
 Language = Literal["he", "en"]
 KB_DIR = REPO_ROOT / "phase2_data"
+STATS = RuntimeStats()  # per process, like the Prometheus metrics (see shared/metrics.py)
 
 
 @dataclass
@@ -121,8 +124,16 @@ async def request_context(request: Request, call_next):
         response.headers["X-Request-ID"] = request_id
         return response
     finally:
+        elapsed = time.perf_counter() - started
+        route = request.scope.get("route")
+        endpoint = getattr(route, "path", "other")  # route template, not the raw path (low cardinality)
+        phase = getattr(request.state, "phase", "-")
+        HTTP_REQUESTS.labels(endpoint, phase, str(status)).inc()
+        HTTP_LATENCY.labels(endpoint).observe(elapsed)
+        if endpoint not in ("/metrics", "/v1/stats", "/health"):  # user-facing traffic only
+            STATS.record(status, elapsed * 1000)
         log_event(logger, "http_request", method=request.method, path=request.url.path, status=status,
-                  latency_ms=round((time.perf_counter() - started) * 1000))
+                  latency_ms=round(elapsed * 1000))
         request_id_var.reset(token)
 
 
@@ -160,11 +171,27 @@ async def health(state: State) -> Health:
                   kb=state.index.stats if ready else None, version=VERSION)
 
 
+@app.get("/metrics", tags=["ops"], response_class=Response,
+         responses={200: {"content": {"text/plain": {}}, "description": "Prometheus text format"}})
+async def metrics() -> Response:
+    """Prometheus metrics for this process: requests, latency, LLM calls/latency/tokens, Azure retries,
+    rejected fields, Q&A outcomes."""
+    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
+
+
+@app.get("/v1/stats", tags=["ops"])
+async def stats() -> dict:
+    """Human-readable summary since this process started (latency percentiles over the last 10,000
+    user-facing requests)."""
+    return STATS.snapshot()
+
+
 @app.post(
     "/v1/chat", response_model=ChatResponse, tags=["chat"],
     responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}, 504: {"model": ErrorResponse}},
 )
-async def chat(req: ChatRequest, state: State) -> ChatResponse:
+async def chat(req: ChatRequest, state: State, request: Request) -> ChatResponse:
+    request.state.phase = req.phase  # read by the metrics middleware (shares request.state)
     started = time.perf_counter()
     language: Language = "he" if contains_hebrew(req.message) else "en"
     meter = UsageMeter()

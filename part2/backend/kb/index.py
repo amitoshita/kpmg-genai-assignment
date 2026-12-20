@@ -26,6 +26,7 @@ from openai import AsyncAzureOpenAI
 
 from part2.backend.kb.parser import BenefitRecord, Category, ContactInfo
 from shared.logging import log_event
+from shared.metrics import LLM_TOKENS
 from shared.retry import with_retry
 from shared.text import atomic_write_bytes
 
@@ -84,7 +85,9 @@ async def embed_texts(
 
         response = await with_retry(call, operation="embeddings", max_retries=max_retries)
         vectors += [d.embedding for d in sorted(response.data, key=lambda d: d.index)]
-        tokens += response.usage.total_tokens if response.usage else 0
+        used = response.usage.total_tokens if response.usage else 0
+        tokens += used
+        LLM_TOKENS.labels(deployment, "prompt").inc(used)
     matrix = np.asarray(vectors, dtype=np.float32)
     matrix /= np.linalg.norm(matrix, axis=1, keepdims=True)
     return matrix, tokens

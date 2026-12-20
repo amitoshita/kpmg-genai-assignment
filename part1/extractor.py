@@ -15,6 +15,7 @@ from part1.layout import checkbox_summary, layout_rows
 from part1.ocr import OcrResult
 from part1.schema import ExtractionResponse
 from shared.logging import log_event
+from shared.metrics import LLM_CALLS, LLM_LATENCY, LLM_TOKENS
 from shared.prompts import Prompt, load_prompt
 from shared.retry import with_retry
 
@@ -74,8 +75,18 @@ async def extract_fields(
             temperature=0, seed=7,
         )
 
-    completion = await with_retry(call, operation=f"extract:{deployment}", max_retries=max_retries)
-    latency_ms = round((time.perf_counter() - started) * 1000)
+    try:
+        completion = await with_retry(call, operation=f"extract:{deployment}", max_retries=max_retries)
+    except Exception:
+        LLM_CALLS.labels("extract", "error").inc()
+        raise
+    elapsed = time.perf_counter() - started
+    latency_ms = round(elapsed * 1000)
+    LLM_CALLS.labels("extract", "ok").inc()
+    LLM_LATENCY.labels("extract").observe(elapsed)
+    if completion.usage:
+        LLM_TOKENS.labels(deployment, "prompt").inc(completion.usage.prompt_tokens)
+        LLM_TOKENS.labels(deployment, "completion").inc(completion.usage.completion_tokens)
     message = completion.choices[0].message
     if message.refusal or message.parsed is None:
         log_event(logger, "extraction_refused", level=logging.ERROR, deployment=deployment)
