@@ -1,47 +1,159 @@
 # KPMG GenAI Assessment
 
-Two parts, one repo:
+Two production-minded GenAI services, built only on the native Azure SDKs: `openai` (`AsyncAzureOpenAI`) and `azure-ai-documentintelligence`. No LangChain or LlamaIndex is used.
 
-1. **Form 283 field extraction:** Azure Document Intelligence (layout OCR) + Azure OpenAI structured outputs → the exact JSON schema, with a validation report and an eval harness.
-2. **HMO services chatbot:** a stateless FastAPI microservice with an LLM-driven info-collection phase and grounded Q&A over the HTML knowledge base. Gradio frontend.
+1. **Part 1: Form 283 field extraction.** Azure Document Intelligence layout OCR, then GPT-4o strict structured outputs, then deterministic post-processing. The result is JSON in the exact assignment schema, with a validation report shown next to it and an eval harness with reviewed ground truth.
+2. **Part 2: HMO services chatbot.** A stateless FastAPI microservice. User details are collected entirely by the LLM through function calling and checked by the server. Q&A is grounded in the HTML knowledge base for the user's own HMO and tier. A Gradio frontend holds all session state.
 
-The original assignment text is in [`ASSIGNMENT.md`](ASSIGNMENT.md). This README is completed in the final milestone (architecture, design decisions, eval results).
+| Part 1: extraction + validation report | Part 2: Hebrew chat (RTL) | Part 2: English, phone width |
+|---|---|---|
+| ![Part 1](docs/img/part1_he_desktop.png) | ![Part 2 Hebrew](docs/img/part2_he_desktop.png) | ![Part 2 English narrow](docs/img/part2_en_narrow.png) |
 
-## Setup
+The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.12 is pinned and installed by uv.
+---
+
+## Contents
+- [Quick start](#quick-start)
+- [Architecture](#architecture)
+- [Part 1: Form 283 extraction](#part-1-form-283-extraction)
+- [Part 2: HMO chatbot](#part-2-hmo-chatbot)
+- [Engineering: config, resilience, logging, tests](#engineering)
+- [Assumptions](#assumptions)
+- [Limitations and future work](#limitations-and-future-work)
+
+---
+
+## Quick start
+
+Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python 3.12 is pinned and installed by uv.
 
 ```bash
-make install            # uv sync
-cp .env.example .env    # fill in Azure endpoint/keys/deployment names
-make smoke              # verifies every Azure deployment + Document Intelligence
-make test               # unit/contract tests, no Azure access needed
+make install             # uv sync (Python 3.12 + locked dependencies)
+cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
+make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
+make test                # 217 tests, all Azure calls mocked
 ```
 
-Only the native SDKs are used (`openai` with `AsyncAzureOpenAI`, and `azure-ai-documentintelligence`). There is no LangChain or LlamaIndex.
+| Command | What it does | URL |
+|---|---|---|
+| `make part1` | Part 1 UI: upload a PDF/JPG/PNG and get JSON plus a validation report | http://localhost:7860 |
+| `make backend` | Part 2 API (FastAPI), with OpenAPI docs at `/docs` and status at `/health` | http://localhost:8000 |
+| `make frontend` | Part 2 chat UI. Needs `make backend` running | http://localhost:7861 |
+| `make extract` | Part 1 CLI on the three sample forms, writing to `.cache/runs/` (`MODEL=gpt-4o-mini` to switch) | |
+| `make eval` | Part 1 eval: both models × 3 runs × 5 inputs | |
+| `make eval-qa` | Part 2 eval: 19 Q&A cases × 3 runs through the real API | |
+| `make demo` | Scripted Hebrew and English conversations against the running backend, with automatic checks | |
 
-## Layout
+Settings (see `.env.example`): `CHAT_MODEL` (gpt-4o), `MAX_RETRIES` (4), `REQUEST_TIMEOUT_S`, `CHAT_REQUEST_TIMEOUT_S`, `MAX_CONCURRENT_LLM_CALLS` (per worker), `ENFORCE_ID_CHECKSUM` (false) and `BACKEND_URL`. Read Hebrew output in the UI or in files; terminals often display RTL text reversed.
 
+### Repository layout
 ```
-shared/   config (pydantic-settings), Azure client factories, retry/backoff, JSON logging, prompt loader, Hebrew text utils
-part1/    form 283 extraction (milestones 1-2)
-part2/    chatbot backend + frontend (milestones 3-4)
-scripts/  smoke test
-tests/    pytest
+shared/          settings, Azure client factories, retry/backoff, JSON logging + PII masking,
+                 versioned prompt loader, Hebrew text utils, Israeli ID/phone rules, UI theme
+part1/           ocr.py → layout.py → extractor.py → postprocess.py → validation.py, pipeline.py, app.py, cli.py
+  prompts/       extract_283_system.v{1,2}.md, extract_283_user.v1.md, CHANGELOG.md
+  eval/          run_eval.py, variants.py (JPG / rotated), ground_truth/ (+ page images), results/
+part2/backend/   main.py (FastAPI), models.py, validators.py, llm.py, kb/{parser,index}.py,
+                 phases/{collection,qa}.py, prompts/{collection,qa}.vN.md + CHANGELOG.md
+part2/frontend/  app.py (Gradio, client-held state), assets/
+part2/eval/      qa_cases.json, run_qa_eval.py, results/
+docs/            retrieval_probe.md (ada-002 measurements), img/ (screenshots)
+scripts/         smoke.py, chat_client.py (make demo)
+tests/           pytest suites per module, fixtures with real Document Intelligence output
 ```
 
-## Part 1: Evaluation
+---
 
-`make eval` runs the full pipeline (OCR → GPT → postprocessing → validation) 3 times per document per model and compares every one of the 35 leaf fields with hand-labelled ground truth. Results are in [`part1/eval/results/latest.md`](part1/eval/results/latest.md), and every run is saved as JSON next to it.
+## Architecture
 
-**What is measured, and how small the sample is.** Accuracy comes from **3 filled sample forms** plus **2 robustness variants** of ex1: page 1 rendered to a 150-DPI JPG, and a 200-DPI JPG rotated 2° to imitate a skewed scan. That is 5 inputs and 175 field comparisons per run, all from one template, all filled in typed Hebrew. Read the numbers as "the pipeline handles these forms correctly and consistently", not as a statistically meaningful accuracy estimate. With this sample, 100% means "no errors observed", not "error rate below some bound".
+```mermaid
+flowchart LR
+  subgraph P1["Part 1: Form 283"]
+    UI1["Gradio UI / CLI"] --> PIPE["ExtractionPipeline"]
+    PIPE --> DI["Azure Document Intelligence<br/>prebuilt-layout"]
+    PIPE --> GPT1["Azure OpenAI GPT-4o<br/>strict json_schema"]
+    PIPE --> PP["Post-processing<br/>(checkbox geometry, printed 0)"]
+    PP --> VAL["Validation report"]
+  end
+  subgraph P2["Part 2: HMO chatbot"]
+    UI2["Gradio frontend<br/>all session state in gr.State"] -- "POST /v1/chat<br/>{phase, profile, history, message}" --> API["FastAPI, stateless<br/>(any worker serves any request)"]
+    API --> COL["Collection phase<br/>update_user_info / confirm_user_info"]
+    API --> QA["Q&A phase<br/>search_services / request_profile_change"]
+    QA --> IDX["KB index (read-only)<br/>324 records + embeddings"]
+    COL --> GPT2["GPT-4o"]
+    QA --> GPT2
+    IDX --> EMB["ada-002"]
+  end
+```
 
-**Ground truth.** The labels were drafted from the model output, then corrected and signed off by a person against the page images in `part1/eval/ground_truth/img/`, never against the PDF text layer. `manifest.json` records the review. The eval refuses unreviewed labels unless `--allow-draft` is passed, and draft runs are marked DRAFT. Labels follow the same "as written" rules as extraction. Inconsistent dates, 10-digit IDs and 6-digit postal codes stay as they appear on the form, so the eval measures reading accuracy and not data cleaning.
+### Part 2 session flow
+```mermaid
+stateDiagram-v2
+  [*] --> collecting: client greeting (no backend call)
+  collecting --> collecting: update_user_info, server validates, model asks for what is missing
+  collecting --> awaiting_confirmation: all 8 fields valid, model shows the summary
+  awaiting_confirmation --> collecting: user corrects or adds details
+  awaiting_confirmation --> qa: confirm_user_info (accepted only if the summary was already shown)
+  qa --> qa: search_services, then a grounded answer
+  qa --> awaiting_confirmation: request_profile_change applied (e.g. a new tier)
+```
+
+### One Q&A turn
+```mermaid
+sequenceDiagram
+  participant B as Browser (gr.State)
+  participant F as FastAPI /v1/chat
+  participant L as GPT-4o
+  participant K as KB index + ada-002
+  B->>F: phase=qa, confirmed, profile, history, message (+ X-Request-ID)
+  F->>F: re-validate the client-held profile (untrusted)
+  F->>L: system(qa.v4: user HMO/tier + catalog) + history, tool_choice=required
+  L-->>F: search_services(services=[...], categories=[...], query="Hebrew keywords", compare_tiers)
+  F->>K: filter HMO + tier, then services, then cosine rank (query embedded with ada-002)
+  K-->>F: records (verbatim) + contacts
+  F->>L: tool result, then answer
+  L-->>F: answer grounded in the records
+  F->>F: sanitize links (KB URLs only)
+  F-->>B: reply, updated state, sources, contacts, usage, latency, request_id
+```
+
+---
+
+## Part 1: Form 283 extraction
+
+### How it works
+1. **OCR:** `prebuilt-layout` with markdown output, page 1 only, since page 2 is printed instructions. I keep words with confidence, lines, selection marks and page geometry. The PDF's own text layer is never used, because it stores Hebrew in visual (reversed) order.
+2. **Layout view (`layout.py`):** DI's reading order separates labels from their values on this form. For example, "תאריך לידה" lands next to the ID digits. So the prompt also gets every line grouped into visual rows, ordered right to left, with x-ranges as a percentage of page width. That lets the model align values under labels. This is how the side-by-side header dates are told apart: by position, not by order.
+3. **Extraction:** GPT-4o with a **strict `json_schema`** response format generated from the Pydantic model, at temperature 0. The output always has exactly the README keys, every field present, and `""` for missing values. The prompt (`extract_283_system.v2.md`) maps each English key to its Hebrew label and covers the box-digit dates (DDMMYYYY), the phone rule, the checkbox rule, and copying values verbatim without translating or "fixing" them.
+4. **Deterministic post-processing (`postprocess.py`):** every change is recorded as a note shown in the UI.
+   - **Checkbox fields** (gender, accident location, health fund) come from **geometry**, not the LLM. On this form each box sits to the right of its label. The page is de-skewed using DI's angle, each box is paired with the nearest label that overlaps it vertically, and a pairing is marked ambiguous when no label is close enough, two labels are about equally close, or DI isn't sure the box is ticked. The code overrides the model only if **every option of the group is found once with a reliable label**; otherwise the model's value stands. Why: GPT-4o misread ex3's health fund in both prompt versions, while the geometry was right on every sample, including a rotated scan.
+   - **Phones:** the first box of each phone number holds a **printed "0"** that OCR reads as 6 or 8 (4 of the 6 sample phone fields). The printed digit is restored only when the result is a plausible Israeli number; handwritten digits are never changed.
+   - **ID:** separators are removed and the digits are kept **exactly as written**, never truncated. See [Assumptions](#assumptions).
+5. **Validation (`validation.py`)** checks the form without ground truth. Levels are error (impossible as stored), warning (needs review) and info (an automatic correction):
+   - **schema:** exact key set and types
+   - **formats:** ID length and check digit, mobile `05X`, landline patterns, 7-digit postal code, real calendar dates, `HH:MM`
+   - **cross-field:** injury ≤ filling ≤ receipt, birth before injury, plausible age, future dates, and boxed injury date = the date written in section 3
+   - **completeness:** overall, key fields, claimant sections, medical section
+   - **OCR confidence:** per extracted value
+   - **digits not on the page:** a date, ID or phone whose digits don't appear in the OCR text at all, which catches reordered dates
+   - **signature:** a value equal to the printed "חתימה" label or the applicant's name
+   - **checkbox disagreement:** pairing and model disagree; both values are shown
+
+   Sample data is never "fixed". ex1's clinic receipt date (1999) before its injury date (2022) is kept as written and reported as a warning.
+
+### Evaluation (`make eval`)
+The full pipeline runs 3 times per input per model, and every one of the 35 leaf fields is compared with ground truth. Results: [`part1/eval/results/latest.md`](part1/eval/results/latest.md).
+
+**Sample size.** Accuracy comes from **3 filled sample forms plus 2 robustness variants** of ex1: page 1 as a 150-DPI JPG, and a 200-DPI JPG rotated 2°. That is 5 inputs and 175 field comparisons per run, all one template, all typed Hebrew. 100% here means "no errors observed", not "error rate below some bound".
+
+**Ground truth.** The labels were drafted from model output, then corrected and signed off by a person against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review; unreviewed labels are refused unless `--allow-draft` is passed, and draft results are marked DRAFT. Labels follow the same "as written" rules as extraction.
 
 **Scoring.**
-- **Strict (exact):** equal after Hebrew normalisation (NFC, ״→", ׳→', niqqud and bidi marks stripped, whitespace collapsed). Numeric fields (ID, phones, postal code, house numbers, date parts) are compared digit by digit.
-- **Lenient:** strict, or a fuzzy similarity of at least 90 for the four long free-text fields (`jobType`, `accidentAddress`, `accidentDescription`, `injuredBodyPart`). This forgives a dropped full stop or a doubled space, but not a different word. Both scores are reported. In this run they are identical, so no result depends on leniency.
-- **Error types:** each error is classified as *missed* (the form has a value, the model returned ""), *hallucinated* (the form is blank, the model returned text) or *wrong*.
+- **Strict:** equal after Hebrew normalisation (NFC, ״→", ׳→', niqqud and bidi marks removed, whitespace collapsed), and digit by digit for numeric fields.
+- **Lenient:** additionally allows a fuzzy ratio of at least 90 for the four long free-text fields. This forgives punctuation and spacing, not different words.
+
+Errors are classified as missed, hallucinated or wrong. In these runs strict and lenient are identical, so no result depends on leniency.
 
 | Metric (3 runs × 5 inputs) | gpt-4o | gpt-4o-mini |
 |---|---|---|
@@ -49,29 +161,175 @@ tests/    pytest
 | Accuracy, JPG 150 DPI / rotated JPG | 100% / 100% | 91.4% / 94.3% |
 | Identical output across the 3 runs | 100% | 100% |
 | LLM latency p50 | ~2.1 s | ~2.8 s |
+| OCR latency (uncached, page 1) | ~4.5–7 s | |
 | Est. cost per form (list prices) | ~$0.016 | ~$0.001 |
-| Model errors also flagged by validation (without ground truth) | none to flag | 24 / 24 |
+| Model errors also flagged by validation (no ground truth needed) | none to flag | 24 / 24 |
 
-**Model choice: GPT-4o.** Mini makes the same two mistakes on every run:
-- It puts the printed label "חתימה X", or the applicant's name, into `signature`.
-- It reorders birth-date digits (02/02 read as 20/02).
+**Model choice: GPT-4o.** Mini makes the same two mistakes on every run: it puts the printed label or the applicant's name into `signature`, and it reorders birth-date digits (02/02 → 20/02). It isn't faster here either. At about 1.6¢ per form, accuracy wins. A cost-sensitive alternative is to run mini first and escalate to GPT-4o whenever validation warns; on this sample, validation flagged every mini error.
 
-Mini isn't faster here either. At about 1.6¢ per form, GPT-4o's accuracy is worth the cost. A cost-sensitive deployment could run mini first and escalate to GPT-4o whenever validation raises a warning. On this sample, validation flagged every mini error.
+**What a production eval would add:**
+- more forms, with per-field confidence intervals
+- **English-filled** and mixed-language forms (the English path is implemented but not measured)
+- **real scans and phone photos** (noise, perspective, folds, larger rotations)
+- **handwriting variety**
+- checkbox edge cases ("אחר" with text, several boxes ticked) and filled medical sections
+- validation *precision*, meaning false alarms on correct values
+- the eval run in CI on every prompt or model change (results already record the prompt version)
 
-**What a production eval would add.**
-- **More forms:** dozens to hundreds of real forms, so accuracy can be reported per field with confidence intervals, and errors can be reported by category.
-- **English-filled forms**, plus forms that mix Hebrew and English. The English path is implemented but has not been measured.
-- **Real scans and phone photos:** noise, shadows, perspective, folds, low-resolution faxes, and larger rotations than the 2° used here.
-- **Handwriting variety:** different hands, digits crossing box borders, corrections, and stamps over fields.
-- **Harder cases:** checkbox edge cases (several boxes ticked, "אחר" with free text) and filled-in medical sections, which are blank on all the samples.
-- **Validation precision:** how often warnings fire on correct values. The sample measures only how many errors validation catches.
-- **Regression tracking:** a fixed eval set run in CI on every prompt or model change, since every result already records the prompt version.
+---
 
-## Part 2: Design decisions
+## Part 2: HMO chatbot
 
-*(Expanded in the final README pass; the key decisions so far.)*
+### API contract (stateless)
+`POST /v1/chat`. The client sends its full state, and the server returns the next state. Both sides are Pydantic models, documented at `/docs`.
+```json
+{"phase": "qa", "confirmed": true, "message": "כמה הנחה על סתימות?",
+ "user_profile": {"first_name": "דנה", "last_name": "כהן", "id_number": "000000018", "gender": "נקבה",
+                  "age": 34, "hmo": "כללית", "hmo_card_number": "987654321", "tier": "כסף"},
+ "history": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}
+```
+The response contains `phase`, `status` (`collecting | awaiting_confirmation | confirmed | answered`), `confirmed`, `reply`, the updated `user_profile`, `missing_fields`, `language`, `sources` (the KB records used, verbatim), `contacts`, `usage` (tokens and LLM calls), `latency_ms` and `request_id`.
 
-- **Retrieval is routed by the model through a tool, then filtered by metadata, then ranked semantically.** The Q&A model must call `search_services` with exact category/service names from the 36-entry catalog (strict enums) and a short Hebrew keyword query. The server applies a hard filter to the user's HMO and tier, then to the named services, and ranks by ada-002 cosine similarity. The reason is measured, not assumed. On this Hebrew KB, ada-002 similarities are compressed into 0.80–0.92. An off-topic query ("knee replacement", 0.854) scores higher than the correct match for "fillings" (0.818), so a similarity threshold can't decide what is covered. Full questions retrieve worse than keywords, and English queries worse still. The measurements are in [`docs/retrieval_probe.md`](docs/retrieval_probe.md).
-- **Structural chunking.** One chunk per category × service × HMO × tier (324), plus one overview per category. Each chunk is a complete fact with its metadata, so filtering by HMO and tier is exact. The values are kept verbatim from the HTML.
-- **Collection is driven only by the LLM, and the server is the authority.** The model extracts details through `update_user_info` and asks for whatever is still missing. The server validates every value and returns the accepted, rejected and still-missing fields. Confirmation is accepted only after the user has seen the complete summary.
-- **Statelessness.** The client sends its full state with every request. The server re-validates it every time, because client-held state is untrusted.
+Errors are typed and bilingual: `{"error": {"code", "message", "message_he", "request_id"}}`. The codes are 422 (invalid request, or an incomplete or unconfirmed profile for Q&A), 503 (Azure unavailable after retries), 504 (time budget exceeded) and 500 (internal error, no details leaked). `GET /health` reports whether the KB index is loaded, with its counts.
+
+**Why it scales.** The server holds no per-user state. The only shared state is the read-only KB index, built once at startup and cached on disk, so any worker can serve any request (`uvicorn --workers N`, or replicas behind a load balancer, no sticky sessions). Endpoints are async on one shared `AsyncAzureOpenAI` connection pool, with a per-worker semaphore capping concurrent Azure calls. In testing, 9 parallel Q&A requests with different HMO and tier combinations finished in 3.9 s total, about one request's latency, each with its own correct answer. The Q&A eval runs its cases concurrently through the same API.
+
+### Phase 1: collection, driven only by the LLM
+There is no scripted question flow and no form. The model converses and calls tools; the server is the authority on what is accepted.
+- **`update_user_info`** (strict schema; every field nullable; values passed exactly as the user said them). The server validates each value:
+  - names: letters only
+  - ID: **exactly 9 digits**; the check digit is a soft warning unless `ENFORCE_ID_CHECKSUM=true`, so a reviewer can test with `123456789`
+  - card number: 9 digits
+  - age: 0–120
+  - HMO, tier and gender: normalised from Hebrew or English to canonical values
+
+  The server returns `accepted`, `rejected` (with reasons), `missing` and an explicit `ask_user_for` list. The model then explains rejections and asks for everything still missing, in the user's language.
+- **Confirmation gate:** `confirm_user_info` succeeds only if the profile was **already complete when the turn started**, meaning the user has seen the summary, and **nothing changed during the turn**. Corrections lead to a new summary.
+- **Changing details later:** in Q&A, `request_profile_change` validates and applies the change, then sends the session back to `awaiting_confirmation`. Nothing is searched or quoted with unconfirmed details. The prompt has a hard rule never to claim an update unless the tool applied it. This fixed a bug found in manual testing, where "my tier is actually ארד" was silently ignored.
+- The collection phase never states service information (`collection.v4`). Answers come only from Q&A retrieval.
+
+### Phase 2: Q&A over the knowledge base
+- **Parsing (`kb/parser.py`):** BeautifulSoup reads the document structure, not file names, which contain typos ("dentel", "pragrency"). It produces **324 records** (6 categories × 6 services × 3 HMOs × 3 tiers) with the text kept verbatim, including values that look inconsistent (e.g. Clalit Bronze dental cosmetics 20% > Silver 15%), plus per-category, per-HMO contacts with their **phone extensions** (1–18) and URLs. The stray "Citations" text is ignored.
+- **Retrieval, routed by the model through a tool:** the model must call `search_services` with exact catalog names (strict enums for the 6 categories and 36 services) and a short Hebrew keyword query. The server then:
+  1. hard-filters to the user's **HMO and tier**, or all tiers of the same HMO when `compare_tiers` is set
+  2. filters to the named services or categories
+  3. ranks by ada-002 cosine similarity
+
+  The answer prompt (`qa.v4`):
+  - grounds every statement in the returned records and cites category and service
+  - ends with the phone line, the **extension** and the URL
+  - says explicitly when the KB doesn't cover a question
+
+  As a hard guarantee, links are rewritten server-side: KB URLs are shown verbatim and any other URL is removed. This was added after a reply titled a correct URL "Rambam … page".
+- **Why routing rather than a similarity threshold (measured, [`docs/retrieval_probe.md`](docs/retrieval_probe.md)):**
+  - On this Hebrew KB, ada-002 similarities are compressed into **0.80–0.92**.
+  - An off-topic query ("knee replacement", 0.854) scores **higher** than the correct match for "fillings" (0.818), so no threshold can separate covered from uncovered questions.
+  - Full questions retrieve worse than keywords, and English queries worse still.
+  - The catalog is tiny, so the model routes reliably: it also turns English questions and follow-ups ("and for root canals?") into catalog entries plus Hebrew keywords.
+- **Why this fits a small KB, and how it scales:** 330 chunks fit in one numpy matrix, so exact search takes under a millisecond and needs no vector database. Embeddings are computed once and cached on disk, keyed by a hash of the content and the model, so any HTML change re-embeds automatically. For a larger KB, the interface stays the same:
+  - swap the matrix for **Azure AI Search or pgvector with metadata filters** (HMO, tier and category become filter fields)
+  - replace the enum catalog with a category-level router plus hybrid BM25 + vector search and a reranker
+  - re-embed incrementally per document
+  - move to a stronger multilingual embedding model (e.g. text-embedding-3), and re-run the probe before trusting thresholds
+
+### Frontend (Gradio)
+- **All session state lives in `gr.State`:** UI language, phase, profile, confirmed flag, the history sent to the backend, and per-turn sources and request IDs. The frontend talks only to the backend; a test asserts it imports no Azure SDK and no secrets config.
+- **Hebrew-first RTL.** A עברית / English toggle flips the page direction and every label. Chat bubbles are mirrored like WhatsApp in Hebrew (bot right, user left) and normal in English, and each paragraph takes its own direction, so English answers inside a Hebrew page read correctly.
+- **Details card:** a colored phase pill, ✅/⬜ fields, HMO and tier badges, and a collapsible technical section with the session and request IDs.
+- **Sources:** a collapsed "מקורות (N)" / "Sources (N)" section inside each answer, quoting the KB records and the contact line.
+- **Messages and errors:** your message appears immediately, and backend errors show in the user's language with the state unchanged, so retrying just works.
+- **Privacy and safety:** all user values are HTML-escaped, and Gradio analytics are disabled because the app handles personal data.
+
+### Evaluation (`make eval-qa`)
+There are 19 cases (24 turns) × 3 runs, sent through the real API in-process (ASGI transport, real Azure OpenAI), running concurrently and holding state client-side like the frontend. **Expected figures and extensions are derived from the parsed KB**, not typed by hand. Results: [`part2/eval/results/latest.md`](part2/eval/results/latest.md).
+
+The hard cases:
+- **synonyms outside the catalog wording:** "ניקוי אבנית" → dental check-ups and cleaning, "לייזר לעיניים" → vision correction, "chiropractic", "quit smoking"
+- **two services** in one question
+- **follow-up** resolution
+- **tier comparison** (Hebrew and English)
+- **a question about another HMO**
+- **off-KB questions:** physiotherapy, dermatology, flu vaccine, weather
+- **profile changes in Q&A:** tier, HMO, and an invalid card number
+
+**Checks per turn:**
+- **routing:** the expected services are cited
+- **isolation:** only the user's HMO and tier are cited
+- **facts:** the reply contains the main figure from the KB record
+- **contact:** the right extension is given
+- **URLs:** every URL comes from the KB
+- **off-KB:** no sources, and the reply says the topic isn't covered
+- **phase and profile:** correct after a change
+
+Negative-control unit tests show each check fails on a wrong reply.
+
+| Result | Value |
+|---|---|
+| Case pass rate (19 cases × 3 runs) | **98.2%** (56/57); 18/19 cases pass in every run |
+| Quality checks on answered turns: routing, isolation, facts, contact, URLs, off-KB, phase, profile | **100%** (71/71 answered turns) |
+| The one failure | `en-off-kb-vaccine`, run 1: **HTTP 503 after 4 rate-limit retries** on the shared deployment (typed bilingual error returned; not an answer-quality failure) |
+| By type: synonym / two-service / follow-up / tier-compare / other-HMO / profile-change / direct / off-KB | 12/12 · 3/3 · 3/3 · 6/6 · 3/3 · 9/9 · 9/9 · 11/12 |
+| Latency, single user (from `make demo`) | collection turn ~2–3 s, Q&A turn ~3–4 s (2 LLM calls + 1 embedding) |
+| Latency under the eval's concurrent load | p50 9.3 s, p95 25 s, inflated by 138 rate-limit back-offs |
+
+The same scenarios also run as `make demo`, with automatic checks:
+- every collection reply asks for all missing fields
+- no collection reply states a benefit figure
+- a greeting-only message gets a short reply with no second introduction
+- a profile change in Q&A goes back to confirmation, and answers afterwards use the new tier
+
+The eval uses a small, hand-designed case set. A production eval would add real user questions, an LLM-as-judge for answer faithfulness beyond the key figures, and per-category coverage.
+
+---
+
+## Engineering
+
+- **Configuration:** `pydantic-settings` reads `.env`. Secrets are `SecretStr`, so they never appear in logs or reprs. `.env.example` is committed and `.env` is git-ignored.
+- **Dependency injection:** clients are built by factories in `shared/azure_clients.py` and passed in; pipeline and phases never read the environment. Tests inject fakes, such as a scripted fake LLM for the API contract tests.
+- **Resilience:**
+  - SDK retries are disabled and `shared/retry.py` owns retrying: exponential backoff with full jitter that honours `Retry-After`, only for timeouts, connection errors, 429 and 5xx. Every attempt is logged.
+  - Per-call timeouts, a per-request time budget (504), and a per-worker concurrency semaphore.
+  - The KB index build is retried lazily if Azure was down at startup, and `/health` reports `degraded` meanwhile.
+  - In the Q&A eval the retry layer absorbed 138 rate-limit responses; only one request exhausted its budget, and it failed gracefully.
+- **Logging and monitoring:** one JSON line per event to the console and to rotating `logs/*.jsonl`, each carrying a `request_id`. The frontend sends `X-Request-ID` (`<session>-<turn>`) and the backend echoes it.
+  - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
+  - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
+- **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
+- **Tests:** `make test` runs **217 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (26); validation (28); schema compliance against the README and the pipeline with fakes (8)
+  - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500 and OpenAPI (25); frontend logic with the backend mocked over HTTP (10); eval-checker negative controls and the link sanitizer (9)
+  - shared: retry, logging, prompts and Hebrew text (15)
+
+  `ruff` lint is clean.
+- **Git history:** one commit per milestone and per fix, each with its reasoning.
+
+---
+
+## Assumptions
+
+**Part 1**
+- **Values are kept as written**, in the language written. Nothing is translated or corrected; inconsistencies are reported by validation, never "fixed".
+- **ID number:** kept exactly as read, never truncated. On ex1 and ex3, OCR merges the check-digit box (ס״ב) and reads 10 digits. None of the sample IDs pass the Israeli check digit, even counting either 9-digit window, so picking a window would be a guess. A 10-digit read and a failed checksum are **warnings** for human review.
+- **Checkbox fields** use the printed Hebrew label of the ticked box, whatever language the form is filled in: `gender` ∈ {זכר, נקבה, ""}, the `accidentLocation` labels (or the free text next to "אחר"), and `healthFundMember` ∈ {כללית, מאוחדת, מכבי, לאומית, "הנפגע אינו חבר בקופת חולים", ""}.
+- **`healthFundMember`** comes from section 5 only. When only the generic "member" box is ticked (ex3), it is `""`, because the addressee line "אל קופ״ח" at the top is not section 5.
+- **`signature`** is text written on the signature line. The printed ✗ is not a signature, and ex1 and ex2 have none; this was verified on high-resolution crops.
+- **`natureOfAccident` / `medicalDiagnoses`:** the form has one combined line, "מהות התאונה (אבחנות רפואיות)". Diagnoses or codes go to `medicalDiagnoses` and a free-text nature to `natureOfAccident`. It is blank on all samples.
+- **Phones:** the leading "0" is printed on the form and is part of the number.
+- **Finding messages** in the validation report are in English, the system's technical language; the UI labels follow the language toggle.
+
+**Part 2**
+- **Gender** accepts זכר, נקבה or אחר ("other"). The assignment doesn't restrict it.
+- The **HMO card number** must be exactly 9 digits; no checksum is defined for it.
+- **Q&A is limited to the user's own HMO.** Questions about another HMO are answered for the user's own fund, or politely declined. Other tiers of the same HMO are shown only when the user asks to compare.
+- **The client greeting** is shown by the UI and never sent to the backend. It lists the required details, but it isn't a scripted flow: the LLM still drives the whole collection.
+- **Refreshing the page starts a new session.** This is intentional. State lives only in the page's memory (`gr.State`), and the profile contains an ID number and an HMO card number, so nothing is persisted on the device. A possible enhancement is `sessionStorage`, which survives a refresh but is cleared when the tab closes. `localStorage` was deliberately avoided, because it would keep personal identifiers on a possibly shared device indefinitely.
+
+## Limitations and future work
+- **Part 1 eval size:** 3 forms plus 2 variants of one template in typed Hebrew. English-filled forms, real scans and phone photos, handwriting and filled medical sections are untested; see [What a production eval would add](#evaluation-make-eval).
+- **Layout-specific geometry:** the checkbox geometry and the layout prompt assume the form 283 template, so a different template needs its own pairing rules. A natural next step is a **custom Document Intelligence model** trained on labelled 283 forms. It would return fields and checkboxes directly, with the LLM kept for normalisation and validation.
+- **Signature detection** relies on OCR text, so a purely graphical signature with no text would be missed. A vision check on the signature region (GPT-4o image input) could detect whether one is present.
+- **ada-002 Hebrew retrieval is weak,** and the design compensates with routing. A larger KB would need the scale-out path described above.
+- **Rate limits:** under concurrent load the shared deployment returns 429s. Production would need provisioned throughput or a quota increase, per-tenant rate limiting at the API gateway, and possibly a queue for bursts.
+- **No authentication** on the API. Production would put it behind an identity provider, add TLS, and keep an audit log without PII.
+- **Session persistence** across refreshes is not implemented, by design (see Assumptions); `sessionStorage` is the low-risk option.
+- **Deployment:** there is no Dockerfile or docker-compose yet. The service is stateless and 12-factor, so containerising it is straightforward. It is listed as a bonus milestone.
