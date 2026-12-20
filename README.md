@@ -18,7 +18,7 @@ The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 - **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
 - **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
 - **Q&A eval: 100% of answered turns pass** every check (routing, isolation, figures, extensions, off-KB refusals, profile changes) across 19 hard cases × 3 runs. The single failure was a rate-limit 503 from the shared deployment ([details](#evaluation-make-eval-qa)).
-- **Engineering:** Docker Compose for all three services, 234 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
+- **Engineering:** Docker Compose for all three services, 247 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
 
 ---
 
@@ -42,7 +42,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python
 make install             # uv sync (Python 3.12 + locked dependencies)
 cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
 make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
-make test                # 234 tests, all Azure calls mocked
+make test                # 247 tests, all Azure calls mocked
 ```
 
 | Command | What it does | URL |
@@ -208,6 +208,7 @@ sequenceDiagram
    - **digits not on the page:** a date, ID or phone whose digits don't appear in the OCR text at all, which catches reordered dates
    - **signature:** a value equal to the printed "חתימה" label or the applicant's name
    - **checkbox disagreement:** pairing and model disagree; both values are shown
+   - **form type:** the OCR text must contain at least 2 of the 3 printed markers of form 283 ("בל/283", the title "בקשה למתן טיפול רפואי", "לנפגע עבודה"). Otherwise the report status becomes **"not form 283"**, with a banner in the UI.
    - **header dates under the wrong label:** the two side-by-side header dates are checked against the label each one physically sits under, which catches a swapped pair
 
    Sample data is never "fixed". ex1's clinic receipt date (1999) before its injury date (2022) is kept as written and reported as a warning.
@@ -376,8 +377,8 @@ The eval uses a small, hand-designed case set. A production eval would add real 
   - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
   - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
 - **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
-- **Tests:** `make test` runs **234 tests** with no network access:
-  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (9); Hebrew rendering of the validation findings (4)
+- **Tests:** `make test` runs **247 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (9); Hebrew rendering of the validation findings (4); out-of-scope documents, i.e. form-type detection, a pipeline run on non-283 documents and the UI banner (13)
   - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500, OpenAPI and the bounded LLM context (26); frontend logic with the backend mocked over HTTP, including the history window (12); eval-checker negative controls and the link sanitizer (9)
   - shared: retry, logging, prompts, Hebrew text and atomic cache writes (16)
 
@@ -389,6 +390,7 @@ The eval uses a small, hand-designed case set. A production eval would add real 
 ## Assumptions
 
 **Part 1**
+- **Target form:** the required output schema is specific to form 283 (בל/283), so the system targets that form, although the assignment speaks of "National Insurance forms" in general. Any other document still goes through the pipeline without blocking or crashing. It is flagged as "not form 283", checkbox geometry finds nothing to decide, and fields come back empty or flagged. This was tested on the form's instructions page and on an unrelated invoice (`part1/eval/make_non283_samples.py`). Supporting another National Insurance form means a new schema and prompt on the same pipeline, plus checkbox-geometry rules if it has checkboxes. OCR, the layout view, post-processing, validation and the eval harness are reused.
 - **Values are kept as written**, in the language written. Nothing is translated or corrected; inconsistencies are reported by validation, never "fixed".
 - **ID number:** kept exactly as read, never truncated. On ex1 and ex3, OCR merges the check-digit box (ס״ב) and reads 10 digits. None of the sample IDs pass the Israeli check digit, even counting either 9-digit window, so picking a window would be a guess. A 10-digit read and a failed checksum are **warnings** for human review.
 - **Checkbox fields** use the printed Hebrew label of the ticked box, whatever language the form is filled in: `gender` ∈ {זכר, נקבה, ""}, the `accidentLocation` labels (or the free text next to "אחר"), and `healthFundMember` ∈ {כללית, מאוחדת, מכבי, לאומית, "הנפגע אינו חבר בקופת חולים", ""}.

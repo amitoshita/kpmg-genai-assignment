@@ -61,6 +61,8 @@ class ValidationReport:
     completeness: dict[str, float] = field(default_factory=dict)
     field_confidence: dict[str, float | None] = field(default_factory=dict)  # None = value not located in OCR
     empty_fields: list[str] = field(default_factory=list)
+    # None = not checked (no OCR given); otherwise {"is_form_283": bool, "markers_found": [...]}
+    form_type: dict[str, Any] | None = None
 
     @property
     def errors(self) -> list[Issue]:
@@ -72,6 +74,8 @@ class ValidationReport:
 
     @property
     def status(self) -> str:
+        if self.form_type is not None and not self.form_type["is_form_283"]:
+            return "not form 283"  # most important signal: the output is probably meaningless
         if not self.schema_valid or self.errors:
             return "errors"
         return "needs review" if self.warnings else "ok"
@@ -233,6 +237,23 @@ def _check_free_text_injury_date(form: Form283, ocr: OcrResult) -> list[Issue]:
     return []
 
 
+# The output schema defines the target document: National Insurance form 283 (בל/283). These printed
+# markers identify it; at least 2 of 3 must be present (tolerates one lost to a poor scan, while page 2
+# of the form, which carries only the "בל/283" footer, is still rejected).
+FORM_283_MARKERS = {
+    "form_number": re.compile(r"בל\s*/\s*283"),
+    "title": re.compile("בקשה למתן טיפול רפואי"),
+    "injured_self_employed": re.compile("לנפגע עבודה"),
+}
+FORM_283_MIN_MARKERS = 2
+
+
+def detect_form_283(ocr: OcrResult) -> dict[str, Any]:
+    text = normalize_he(ocr.markdown + "\n" + "\n".join(line.text for line in ocr.lines))
+    found = [name for name, pattern in FORM_283_MARKERS.items() if pattern.search(text)]
+    return {"is_form_283": len(found) >= FORM_283_MIN_MARKERS, "markers_found": found}
+
+
 # The two header dates sit side by side under their printed labels; models sometimes swap them.
 HEADER_DATE_LABELS = {"formFillingDate": "תאריך מילוי הטופס", "formReceiptDateAtClinic": "תאריך קבלת הטופס בקופה"}
 
@@ -353,7 +374,16 @@ def validate(
             issues.append(Issue("warning", path, "model_uncertain", "The extraction model marked this field uncertain"))
 
     confidence: dict[str, float | None] = {}
+    form_type: dict[str, Any] | None = None
     if ocr is not None:
+        form_type = detect_form_283(ocr)
+        if not form_type["is_form_283"]:
+            issues.append(Issue(
+                "warning", "document", "not_form_283",
+                "This does not look like form 283 (בל/283); fields may be empty or wrong. "
+                f"Form markers found: {len(form_type['markers_found'])} of {len(FORM_283_MARKERS)}.",
+                {"found": len(form_type["markers_found"]), "total": len(FORM_283_MARKERS)},
+            ))
         issues += _check_free_text_injury_date(form, ocr)
         issues += _check_header_date_positions(form, ocr)
         confidence = _field_confidence(form, ocr)
@@ -365,5 +395,5 @@ def validate(
 
     completeness, empty = _completeness(flat)
     order = {"error": 0, "warning": 1, "info": 2}
-    issues.sort(key=lambda i: (order[i.level], i.field))
-    return ValidationReport(True, issues, completeness, confidence, empty)
+    issues.sort(key=lambda i: (order[i.level], i.field != "document", i.field))  # document-level first
+    return ValidationReport(True, issues, completeness, confidence, empty, form_type)

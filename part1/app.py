@@ -41,7 +41,10 @@ TEXT: dict[str, dict[str, Any]] = {
         "json": "JSON שחולץ", "download": "הורדת JSON", "report": "דוח אימות",
         "ocr": "פרטי OCR (מה שהמודל ראה)", "layout": "שורות פריסה + התאמת תיבות סימון", "markdown": "Markdown של DI",
         "empty_report": "העלו טופס ולחצו על \"חילוץ שדות\" כדי לראות את דוח האימות.",
-        "status": {"ok": "תקין", "needs review": "דורש בדיקה", "errors": "שגיאות"},
+        "status": {"ok": "תקין", "needs review": "דורש בדיקה", "errors": "שגיאות", "not form 283": "לא טופס 283"},
+        "not_283_title": "המסמך אינו נראה כמו טופס 283 (בל/283)",
+        "not_283_body": "המערכת מותאמת לטופס 283 של המוסד לביטוח לאומי. השדות שלהלן עלולים להיות ריקים או שגויים. "
+                        "יש להעלות טופס 283.",
         "schema_ok": "מבנה JSON תקין", "schema_bad": "מבנה JSON לא תקין",
         "counts": "{e} שגיאות · {w} אזהרות · {i} תיקונים אוטומטיים",
         "completeness": "שלמות", "metrics": {
@@ -67,7 +70,10 @@ TEXT: dict[str, dict[str, Any]] = {
         "ocr": "OCR details (what the model saw)", "layout": "Layout rows + checkbox pairing",
         "markdown": "Document Intelligence markdown",
         "empty_report": "Upload a form and press \"Extract fields\" to see the validation report.",
-        "status": {"ok": "OK", "needs review": "Needs review", "errors": "Errors"},
+        "status": {"ok": "OK", "needs review": "Needs review", "errors": "Errors", "not form 283": "Not form 283"},
+        "not_283_title": "This does not look like form 283 (בל/283)",
+        "not_283_body": "The system targets National Insurance form 283. The fields below may be empty or wrong. "
+                        "Please upload a form 283.",
         "schema_ok": "Valid JSON structure", "schema_bad": "Invalid JSON structure",
         "counts": "{e} errors · {w} warnings · {i} automatic corrections",
         "completeness": "Completeness", "metrics": {
@@ -84,7 +90,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "model_failed": "The model could not extract this document: {e}",
     },
 }
-STATUS_PILL = {"ok": "pill-ok", "needs review": "pill-warning", "errors": "pill-error"}
+STATUS_PILL = {"ok": "pill-ok", "needs review": "pill-warning", "errors": "pill-error", "not form 283": "pill-error"}
 LEVEL_PILL = {"error": "pill-error", "warning": "pill-warning", "info": "pill-info"}
 
 _pipeline: ExtractionPipeline | None = None
@@ -120,6 +126,11 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
     issues = report["issues"]
     n = {lvl: sum(i["level"] == lvl for i in issues) for lvl in ("error", "warning", "info")}
     status = report["status"]
+    form_type = report.get("form_type")
+    banner = ""
+    if form_type and not form_type["is_form_283"]:
+        banner = (f'<div class="alert-banner" role="alert"><strong>⚠️ {esc(t["not_283_title"])}</strong>'
+                  f'<div>{esc(t["not_283_body"])}</div></div>')
     head = (f'<div class="badges"><span class="pill {STATUS_PILL[status]}">{esc(t["status"][status])}</span>'
             + badge(t["schema_ok"] if report["schema_valid"] else t["schema_bad"],
                     "badge-clalit" if report["schema_valid"] else "badge-meuhedet")
@@ -152,7 +163,7 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
                 f'<div class="muted">OCR {metrics["ocr_ms"]} ms{cached} · LLM {metrics["llm_ms"]} ms · '
                 f'tokens {metrics["prompt_tokens"]}/{metrics["completion_tokens"]} · '
                 f'prompt <code>{esc(metrics["prompt_version"])}</code></div></details>')
-    return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["report"])}</h3>{head}'
+    return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["report"])}</h3>{banner}{head}'
             f'<h3 style="font-size:0.95rem">{esc(t["completeness"])}</h3>{bars}{conf_line}'
             f'<h3 style="font-size:0.95rem;margin-top:14px">{esc(t["findings"])}</h3><ul class="findings">{rows}</ul>'
             f'{empty}{meta}</div>')

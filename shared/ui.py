@@ -128,6 +128,9 @@ details.sources th, details.sources td { border-bottom: 1px solid #eef1f6; paddi
 details.sources .contact { margin-top: 6px; unicode-bidi: plaintext; }
 
 /* Validation report (Part 1) */
+.alert-banner { background: #fdecec; border: 1px solid #f5c2c0; color: #8a1c14; border-radius: 12px; padding: 12px 14px;
+  margin: 4px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.alert-banner strong { display: block; margin-bottom: 2px; }
 .progress { height: 8px; background: #edf0f6; border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
 .progress > span { display: block; height: 100%; background: #1d62ea; border-radius: 999px; }
 .metric-row { display: flex; justify-content: space-between; font-size: 0.88rem; color: #334155; }
