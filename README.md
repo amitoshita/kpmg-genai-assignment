@@ -109,7 +109,7 @@ tests/           pytest suites per module, fixtures with real Document Intellige
 
 ### Part 1: extraction pipeline (`part1/pipeline.py`)
 ```mermaid
-%%{init: {"flowchart": {"diagramPadding": 70}}}%%
+%%{init: {"flowchart": {"diagramPadding": 30}}}%%
 flowchart LR
   UI1["Gradio UI / CLI"] --> OCR["OCR<br/>Document Intelligence<br/>prebuilt-layout"]
   OCR --> LAY["Layout view<br/>visual rows +<br/>checkbox pairing"]
@@ -118,11 +118,13 @@ flowchart LR
   PP --> VAL["Validation report"]
   LAY -. "checkbox pairs" .-> PP
   OCR -. "word confidence, digits on page,<br/>label positions" .-> VAL
+  VAL ~~~ PAD1[" "]
+  style PAD1 fill:none,stroke:none
 ```
 
 ### Part 2: chatbot service (`part2/backend`)
 ```mermaid
-%%{init: {"flowchart": {"diagramPadding": 70}}}%%
+%%{init: {"flowchart": {"diagramPadding": 30}}}%%
 flowchart LR
   FE["Gradio frontend<br/>all session state in gr.State"] -->|"POST /v1/chat<br/>phase, profile, history, message"| API["FastAPI /v1/chat<br/>stateless, re-validates<br/>the client profile"]
   API <-->|"prompt + tools / tool calls"| LLM["GPT-4o"]
@@ -137,6 +139,8 @@ flowchart LR
   end
   EMB --> IDX
   PROF -. "reply, updated state, sources" .-> FE
+  PROF ~~~ PAD2[" "]
+  style PAD2 fill:none,stroke:none
 ```
 
 ### Part 2 session flow (`phases/collection.py`, `phases/qa.py`)
@@ -159,7 +163,7 @@ stateDiagram-v2
 ### One Q&A turn (`phases/qa.py`)
 The first LLM call uses `tool_choice=required`, so the model must either search or change a detail.
 ```mermaid
-%%{init: {"sequence": {"diagramMarginX": 140, "diagramMarginY": 50}}}%%
+%%{init: {"sequence": {"diagramMarginX": 300, "diagramMarginY": 40}}}%%
 sequenceDiagram
   participant B as Browser
   participant F as FastAPI /v1/chat
