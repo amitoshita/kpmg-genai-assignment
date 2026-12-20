@@ -19,7 +19,7 @@
     "283_en": {
       "source": "part1/eval/samples/283_en.pdf",
       "ground_truth": "283_en.json",
-      "reviewed": false,
+      "reviewed": true,
       "kind": "english",
       "generated_by": "part1/eval/make_english_form.py"
     }

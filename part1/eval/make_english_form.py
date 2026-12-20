@@ -22,7 +22,7 @@ FONT_SIZE = 10.5
 # Free text: (value, left x, bottom y) in inches.
 TEXT = [
     ("Cohen", 5.70, 3.50),                     # last name
-    ("Daniel", 3.50, 3.50),                    # first name
+    ("Dana", 3.50, 3.50),                      # first name
     ("Herzl", 5.70, 4.82),                     # street
     ("25", 4.90, 4.82),                        # house number
     ("B", 4.47, 4.82),                         # entrance
@@ -35,7 +35,7 @@ TEXT = [
     ("12 Hanamal St, Haifa", 0.70, 6.93),      # accident address
     ("Slipped on a wet staircase while carrying equipment.", 0.88, 7.19),  # description
     ("Right ankle", 4.80, 7.73),               # injured body part
-    ("Daniel Cohen", 5.72, 9.20),              # applicant name (שם המבקש)
+    ("Dana Cohen", 5.72, 9.20),                # applicant name (שם המבקש)
     ("D. Cohen", 0.85, 9.22),                  # signature line
 ]
 

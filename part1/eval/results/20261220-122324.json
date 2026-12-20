@@ -1,9 +1,7 @@
 {
  "meta": {
-  "timestamp": "20261220-120344",
-  "draft_ground_truth": [
-   "283_en"
-  ],
+  "timestamp": "20261220-122324",
+  "draft_ground_truth": [],
   "runs_per_doc": 3,
   "models": [
    "gpt-4o",
@@ -81,12 +79,12 @@
     "283_ex1_jpg200_rot2": 100.0
    },
    "run_consistency": 100.0,
-   "llm_ms_p50": 2190,
-   "llm_ms_p95": 6906,
-   "ocr_ms_p50_uncached": "n/a (cached)",
+   "llm_ms_p50": 2398,
+   "llm_ms_p95": 3208,
+   "ocr_ms_p50_uncached": 5350,
    "avg_prompt_tokens": 5337,
-   "avg_completion_tokens": 269,
-   "cost_per_doc_usd": 0.01603,
+   "avg_completion_tokens": 268,
+   "cost_per_doc_usd": 0.01602,
    "checkbox_disagreements": 3,
    "checkbox_fallbacks": 0,
    "extraction_errors_flagged_by_validation": "0/0",
@@ -143,18 +141,18 @@
     "283_ex3": 96.2,
     "283_en": 100.0,
     "283_ex1_jpg150": 91.4,
-    "283_ex1_jpg200_rot2": 92.4
+    "283_ex1_jpg200_rot2": 93.3
    },
-   "run_consistency": 90.5,
-   "llm_ms_p50": 2504,
-   "llm_ms_p95": 6717,
+   "run_consistency": 89.5,
+   "llm_ms_p50": 2580,
+   "llm_ms_p95": 3515,
    "ocr_ms_p50_uncached": "n/a (cached)",
    "avg_prompt_tokens": 5337,
-   "avg_completion_tokens": 269,
+   "avg_completion_tokens": 268,
    "cost_per_doc_usd": 0.00096,
-   "checkbox_disagreements": 5,
+   "checkbox_disagreements": 3,
    "checkbox_fallbacks": 0,
-   "extraction_errors_flagged_by_validation": "36/36",
+   "extraction_errors_flagged_by_validation": "35/35",
    "errors": [
     {
      "doc": "283_ex1",
@@ -201,7 +199,7 @@
      "run": 2,
      "field": "signature",
      "truth": "",
-     "pred": "טננהוים יהודה",
+     "pred": "חתימהX",
      "outcome": "hallucinated"
     },
     {
@@ -391,6 +389,14 @@
     {
      "doc": "283_ex1_jpg200_rot2",
      "run": 0,
+     "field": "dateOfBirth.month",
+     "truth": "02",
+     "pred": "01",
+     "outcome": "wrong"
+    },
+    {
+     "doc": "283_ex1_jpg200_rot2",
+     "run": 0,
      "field": "signature",
      "truth": "",
      "pred": "טננהוים יהודה",
@@ -407,14 +413,6 @@
     {
      "doc": "283_ex1_jpg200_rot2",
      "run": 1,
-     "field": "dateOfBirth.month",
-     "truth": "02",
-     "pred": "01",
-     "outcome": "wrong"
-    },
-    {
-     "doc": "283_ex1_jpg200_rot2",
-     "run": 1,
      "field": "signature",
      "truth": "",
      "pred": "טננהוים יהודה",
@@ -426,14 +424,6 @@
      "field": "dateOfBirth.day",
      "truth": "02",
      "pred": "20",
-     "outcome": "wrong"
-    },
-    {
-     "doc": "283_ex1_jpg200_rot2",
-     "run": 2,
-     "field": "dateOfBirth.month",
-     "truth": "02",
-     "pred": "01",
      "outcome": "wrong"
     },
     {
@@ -455,7 +445,7 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2990,
+   "llm_ms": 2462,
    "ocr_ms": 1,
    "ocr_cached": true,
    "prompt_tokens": 5310,
@@ -724,8 +714,8 @@
    "run": 1,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2198,
-   "ocr_ms": 3,
+   "llm_ms": 2490,
+   "ocr_ms": 2,
    "ocr_cached": true,
    "prompt_tokens": 5310,
    "completion_tokens": 268,
@@ -993,7 +983,7 @@
    "run": 2,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2381,
+   "llm_ms": 2486,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5310,
@@ -1262,19 +1252,16 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2181,
-   "ocr_ms": 4,
+   "llm_ms": 2530,
+   "ocr_ms": 6,
    "ocr_cached": true,
    "prompt_tokens": 5319,
-   "completion_tokens": 282,
+   "completion_tokens": 261,
    "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
    "flagged_fields": [
     "formReceiptDateAtClinic",
-    "formReceiptDateAtClinic.day",
-    "formReceiptDateAtClinic.month",
-    "formReceiptDateAtClinic.year",
     "idNumber",
     "landlinePhone",
     "mobilePhone"
@@ -1534,286 +1521,287 @@
    "run": 1,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2029,
+   "llm_ms": 2007,
+   "ocr_ms": 2,
+   "ocr_cached": true,
+   "prompt_tokens": 5319,
+   "completion_tokens": 261,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "landlinePhone",
+    "mobilePhone"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "הלוי",
+     "pred": "הלוי",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "שלמה",
+     "pred": "שלמה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "022456120",
+     "pred": "022456120",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "14",
+     "pred": "14",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.month": {
+     "truth": "10",
+     "pred": "10",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.year": {
+     "truth": "1990",
+     "pred": "1990",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "חיים ויצמן",
+     "pred": "חיים ויצמן",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "6",
+     "pred": "6",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "34",
+     "pred": "34",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "יוקנעם",
+     "pred": "יוקנעם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "4454124",
+     "pred": "4454124",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "097656054",
+     "pred": "097656054",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0554412742",
+     "pred": "0554412742",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מאפיית האחים",
+     "pred": "מאפיית האחים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "08",
+     "pred": "08",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2005",
+     "pred": "2005",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "12:00",
+     "pred": "12:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "האופים 17 בני ברק",
+     "pred": "האופים 17 בני ברק",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "במהלך העבודה נשרף ממגש לוהט.",
+     "pred": "במהלך העבודה נשרף ממגש לוהט.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "הפנים במיוחד הלחי הימנית",
+     "pred": "הפנים במיוחד הלחי הימנית",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.day": {
+     "truth": "14",
+     "pred": "14",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "09",
+     "pred": "09",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2006",
+     "pred": "2006",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "03",
+     "pred": "03",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "07",
+     "pred": "07",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "2001",
+     "pred": "2001",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "כללית",
+     "pred": "כללית",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o",
+   "doc": "283_ex2",
+   "kind": "original",
+   "run": 2,
+   "model_version": "gpt-4o-2024-11-20",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 2242,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5319,
-   "completion_tokens": 274,
+   "completion_tokens": 300,
    "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
    "flagged_fields": [
     "formFillingDate.day",
-    "formReceiptDateAtClinic",
-    "formReceiptDateAtClinic.day",
-    "idNumber",
-    "landlinePhone",
-    "mobilePhone"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "הלוי",
-     "pred": "הלוי",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "שלמה",
-     "pred": "שלמה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "022456120",
-     "pred": "022456120",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "14",
-     "pred": "14",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.month": {
-     "truth": "10",
-     "pred": "10",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.year": {
-     "truth": "1990",
-     "pred": "1990",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "חיים ויצמן",
-     "pred": "חיים ויצמן",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "6",
-     "pred": "6",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "34",
-     "pred": "34",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "יוקנעם",
-     "pred": "יוקנעם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "4454124",
-     "pred": "4454124",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "097656054",
-     "pred": "097656054",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0554412742",
-     "pred": "0554412742",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מאפיית האחים",
-     "pred": "מאפיית האחים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "08",
-     "pred": "08",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2005",
-     "pred": "2005",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "12:00",
-     "pred": "12:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "האופים 17 בני ברק",
-     "pred": "האופים 17 בני ברק",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "במהלך העבודה נשרף ממגש לוהט.",
-     "pred": "במהלך העבודה נשרף ממגש לוהט.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "הפנים במיוחד הלחי הימנית",
-     "pred": "הפנים במיוחד הלחי הימנית",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.day": {
-     "truth": "14",
-     "pred": "14",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "09",
-     "pred": "09",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2006",
-     "pred": "2006",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "03",
-     "pred": "03",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "07",
-     "pred": "07",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "2001",
-     "pred": "2001",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "כללית",
-     "pred": "כללית",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o",
-   "doc": "283_ex2",
-   "kind": "original",
-   "run": 2,
-   "model_version": "gpt-4o-2024-11-20",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2087,
-   "ocr_ms": 3,
-   "ocr_cached": true,
-   "prompt_tokens": 5319,
-   "completion_tokens": 282,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
+    "formFillingDate.month",
+    "formFillingDate.year",
     "formReceiptDateAtClinic",
     "formReceiptDateAtClinic.day",
     "formReceiptDateAtClinic.month",
@@ -2077,8 +2065,8 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2128,
-   "ocr_ms": 4,
+   "llm_ms": 2038,
+   "ocr_ms": 5,
    "ocr_cached": true,
    "prompt_tokens": 5331,
    "completion_tokens": 283,
@@ -2349,7 +2337,7 @@
    "run": 1,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2033,
+   "llm_ms": 2002,
    "ocr_ms": 2,
    "ocr_cached": true,
    "prompt_tokens": 5331,
@@ -2621,8 +2609,8 @@
    "run": 2,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2476,
-   "ocr_ms": 5,
+   "llm_ms": 2076,
+   "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5331,
    "completion_tokens": 283,
@@ -2893,15 +2881,17 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 1924,
-   "ocr_ms": 4,
-   "ocr_cached": true,
+   "llm_ms": 2342,
+   "ocr_ms": 5350,
+   "ocr_cached": false,
    "prompt_tokens": 5273,
    "completion_tokens": 252,
-   "validation_status": "ok",
+   "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
-   "flagged_fields": [],
+   "flagged_fields": [
+    "landlinePhone"
+   ],
    "fields": {
     "lastName": {
      "truth": "Cohen",
@@ -2911,8 +2901,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -3157,15 +3147,17 @@
    "run": 1,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2096,
+   "llm_ms": 2323,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5273,
    "completion_tokens": 252,
-   "validation_status": "ok",
+   "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
-   "flagged_fields": [],
+   "flagged_fields": [
+    "landlinePhone"
+   ],
    "fields": {
     "lastName": {
      "truth": "Cohen",
@@ -3175,8 +3167,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -3421,15 +3413,17 @@
    "run": 2,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2393,
+   "llm_ms": 2453,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5273,
    "completion_tokens": 252,
-   "validation_status": "ok",
+   "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
-   "flagged_fields": [],
+   "flagged_fields": [
+    "landlinePhone"
+   ],
    "fields": {
     "lastName": {
      "truth": "Cohen",
@@ -3439,8 +3433,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -3685,8 +3679,8 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2486,
-   "ocr_ms": 4,
+   "llm_ms": 2048,
+   "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5420,
    "completion_tokens": 268,
@@ -3955,7 +3949,7 @@
    "run": 1,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2058,
+   "llm_ms": 2037,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5420,
@@ -4225,8 +4219,8 @@
    "run": 2,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 1977,
-   "ocr_ms": 4,
+   "llm_ms": 2583,
+   "ocr_ms": 2,
    "ocr_cached": true,
    "prompt_tokens": 5420,
    "completion_tokens": 268,
@@ -4495,816 +4489,816 @@
    "run": 0,
    "model_version": "gpt-4o-2024-11-20",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 6906,
+   "llm_ms": 2564,
+   "ocr_ms": 4,
+   "ocr_cached": true,
+   "prompt_tokens": 5369,
+   "completion_tokens": 262,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "address.postalCode",
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "injuredBodyPart"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "טננהוים",
+     "pred": "טננהוים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "יהודה",
+     "pred": "יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "8775245631",
+     "pred": "8775245631",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.year": {
+     "truth": "1995",
+     "pred": "1995",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "הרמבם",
+     "pred": "הרמבם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "1",
+     "pred": "1",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "אבן יהודה",
+     "pred": "אבן יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "312422",
+     "pred": "312422",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0502474947",
+     "pred": "0502474947",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מלצרות",
+     "pred": "מלצרות",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "04",
+     "pred": "04",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2022",
+     "pred": "2022",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "19:00",
+     "pred": "19:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "הורדים 8, תל אביב",
+     "pred": "הורדים 8, תל אביב",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "יד שמאל",
+     "pred": "יד שמאל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.day": {
+     "truth": "25",
+     "pred": "25",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "01",
+     "pred": "01",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2023",
+     "pred": "2023",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "1999",
+     "pred": "1999",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "מאוחדת",
+     "pred": "מאוחדת",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o",
+   "doc": "283_ex1_jpg200_rot2",
+   "kind": "robustness",
+   "run": 1,
+   "model_version": "gpt-4o-2024-11-20",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 8365,
+   "ocr_ms": 1,
+   "ocr_cached": true,
+   "prompt_tokens": 5369,
+   "completion_tokens": 262,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "address.postalCode",
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "injuredBodyPart"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "טננהוים",
+     "pred": "טננהוים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "יהודה",
+     "pred": "יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "8775245631",
+     "pred": "8775245631",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.year": {
+     "truth": "1995",
+     "pred": "1995",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "הרמבם",
+     "pred": "הרמבם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "1",
+     "pred": "1",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "אבן יהודה",
+     "pred": "אבן יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "312422",
+     "pred": "312422",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0502474947",
+     "pred": "0502474947",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מלצרות",
+     "pred": "מלצרות",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "04",
+     "pred": "04",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2022",
+     "pred": "2022",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "19:00",
+     "pred": "19:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "הורדים 8, תל אביב",
+     "pred": "הורדים 8, תל אביב",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "יד שמאל",
+     "pred": "יד שמאל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.day": {
+     "truth": "25",
+     "pred": "25",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "01",
+     "pred": "01",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2023",
+     "pred": "2023",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "1999",
+     "pred": "1999",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "מאוחדת",
+     "pred": "מאוחדת",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o",
+   "doc": "283_ex1_jpg200_rot2",
+   "kind": "robustness",
+   "run": 2,
+   "model_version": "gpt-4o-2024-11-20",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 3208,
+   "ocr_ms": 6,
+   "ocr_cached": true,
+   "prompt_tokens": 5369,
+   "completion_tokens": 262,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "address.postalCode",
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "injuredBodyPart"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "טננהוים",
+     "pred": "טננהוים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "יהודה",
+     "pred": "יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "8775245631",
+     "pred": "8775245631",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.year": {
+     "truth": "1995",
+     "pred": "1995",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "הרמבם",
+     "pred": "הרמבם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "1",
+     "pred": "1",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "אבן יהודה",
+     "pred": "אבן יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "312422",
+     "pred": "312422",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0502474947",
+     "pred": "0502474947",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מלצרות",
+     "pred": "מלצרות",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "04",
+     "pred": "04",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2022",
+     "pred": "2022",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "19:00",
+     "pred": "19:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "הורדים 8, תל אביב",
+     "pred": "הורדים 8, תל אביב",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "יד שמאל",
+     "pred": "יד שמאל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.day": {
+     "truth": "25",
+     "pred": "25",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "01",
+     "pred": "01",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2023",
+     "pred": "2023",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "1999",
+     "pred": "1999",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "מאוחדת",
+     "pred": "מאוחדת",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o-mini",
+   "doc": "283_ex1",
+   "kind": "original",
+   "run": 0,
+   "model_version": "gpt-4o-mini-2024-07-18",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 2555,
    "ocr_ms": 5,
    "ocr_cached": true,
-   "prompt_tokens": 5369,
-   "completion_tokens": 262,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
-    "address.postalCode",
-    "formReceiptDateAtClinic",
-    "idNumber",
-    "injuredBodyPart"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "טננהוים",
-     "pred": "טננהוים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "יהודה",
-     "pred": "יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "8775245631",
-     "pred": "8775245631",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.year": {
-     "truth": "1995",
-     "pred": "1995",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "הרמבם",
-     "pred": "הרמבם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "1",
-     "pred": "1",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "אבן יהודה",
-     "pred": "אבן יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "312422",
-     "pred": "312422",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0502474947",
-     "pred": "0502474947",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מלצרות",
-     "pred": "מלצרות",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "04",
-     "pred": "04",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2022",
-     "pred": "2022",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "19:00",
-     "pred": "19:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "הורדים 8, תל אביב",
-     "pred": "הורדים 8, תל אביב",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "יד שמאל",
-     "pred": "יד שמאל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.day": {
-     "truth": "25",
-     "pred": "25",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "01",
-     "pred": "01",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2023",
-     "pred": "2023",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "1999",
-     "pred": "1999",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "מאוחדת",
-     "pred": "מאוחדת",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o",
-   "doc": "283_ex1_jpg200_rot2",
-   "kind": "robustness",
-   "run": 1,
-   "model_version": "gpt-4o-2024-11-20",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 8625,
-   "ocr_ms": 4,
-   "ocr_cached": true,
-   "prompt_tokens": 5369,
-   "completion_tokens": 262,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
-    "address.postalCode",
-    "formReceiptDateAtClinic",
-    "idNumber",
-    "injuredBodyPart"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "טננהוים",
-     "pred": "טננהוים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "יהודה",
-     "pred": "יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "8775245631",
-     "pred": "8775245631",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.year": {
-     "truth": "1995",
-     "pred": "1995",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "הרמבם",
-     "pred": "הרמבם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "1",
-     "pred": "1",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "אבן יהודה",
-     "pred": "אבן יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "312422",
-     "pred": "312422",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0502474947",
-     "pred": "0502474947",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מלצרות",
-     "pred": "מלצרות",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "04",
-     "pred": "04",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2022",
-     "pred": "2022",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "19:00",
-     "pred": "19:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "הורדים 8, תל אביב",
-     "pred": "הורדים 8, תל אביב",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "יד שמאל",
-     "pred": "יד שמאל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.day": {
-     "truth": "25",
-     "pred": "25",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "01",
-     "pred": "01",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2023",
-     "pred": "2023",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "1999",
-     "pred": "1999",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "מאוחדת",
-     "pred": "מאוחדת",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o",
-   "doc": "283_ex1_jpg200_rot2",
-   "kind": "robustness",
-   "run": 2,
-   "model_version": "gpt-4o-2024-11-20",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2625,
-   "ocr_ms": 3,
-   "ocr_cached": true,
-   "prompt_tokens": 5369,
-   "completion_tokens": 262,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
-    "address.postalCode",
-    "formReceiptDateAtClinic",
-    "idNumber",
-    "injuredBodyPart"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "טננהוים",
-     "pred": "טננהוים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "יהודה",
-     "pred": "יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "8775245631",
-     "pred": "8775245631",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.year": {
-     "truth": "1995",
-     "pred": "1995",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "הרמבם",
-     "pred": "הרמבם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "1",
-     "pred": "1",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "אבן יהודה",
-     "pred": "אבן יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "312422",
-     "pred": "312422",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0502474947",
-     "pred": "0502474947",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מלצרות",
-     "pred": "מלצרות",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "04",
-     "pred": "04",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2022",
-     "pred": "2022",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "19:00",
-     "pred": "19:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "הורדים 8, תל אביב",
-     "pred": "הורדים 8, תל אביב",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "יד שמאל",
-     "pred": "יד שמאל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.day": {
-     "truth": "25",
-     "pred": "25",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "01",
-     "pred": "01",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2023",
-     "pred": "2023",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "1999",
-     "pred": "1999",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "מאוחדת",
-     "pred": "מאוחדת",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o-mini",
-   "doc": "283_ex1",
-   "kind": "original",
-   "run": 0,
-   "model_version": "gpt-4o-mini-2024-07-18",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2494,
-   "ocr_ms": 4,
-   "ocr_cached": true,
    "prompt_tokens": 5310,
    "completion_tokens": 271,
    "validation_status": "needs review",
@@ -5572,8 +5566,8 @@
    "run": 1,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2470,
-   "ocr_ms": 4,
+   "llm_ms": 2447,
+   "ocr_ms": 12,
    "ocr_cached": true,
    "prompt_tokens": 5310,
    "completion_tokens": 271,
@@ -5842,11 +5836,11 @@
    "run": 2,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2479,
-   "ocr_ms": 3,
+   "llm_ms": 3515,
+   "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5310,
-   "completion_tokens": 271,
+   "completion_tokens": 268,
    "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
@@ -6035,7 +6029,7 @@
     },
     "signature": {
      "truth": "",
-     "pred": "טננהוים יהודה",
+     "pred": "חתימהX",
      "exact": false,
      "lenient": false,
      "outcome": "hallucinated"
@@ -6112,8 +6106,8 @@
    "run": 0,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2379,
-   "ocr_ms": 2,
+   "llm_ms": 3176,
+   "ocr_ms": 5,
    "ocr_cached": true,
    "prompt_tokens": 5319,
    "completion_tokens": 266,
@@ -6382,8 +6376,8 @@
    "run": 1,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2424,
-   "ocr_ms": 2,
+   "llm_ms": 2437,
+   "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5319,
    "completion_tokens": 266,
@@ -6653,7 +6647,7 @@
    "run": 2,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2458,
+   "llm_ms": 2737,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5319,
@@ -6923,8 +6917,8 @@
    "run": 0,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2656,
-   "ocr_ms": 4,
+   "llm_ms": 2668,
+   "ocr_ms": 5,
    "ocr_cached": true,
    "prompt_tokens": 5331,
    "completion_tokens": 283,
@@ -7195,8 +7189,8 @@
    "run": 1,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2937,
-   "ocr_ms": 3,
+   "llm_ms": 2643,
+   "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5331,
    "completion_tokens": 283,
@@ -7467,8 +7461,8 @@
    "run": 2,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2681,
-   "ocr_ms": 4,
+   "llm_ms": 2577,
+   "ocr_ms": 2,
    "ocr_cached": true,
    "prompt_tokens": 5331,
    "completion_tokens": 286,
@@ -7741,18 +7735,16 @@
    "run": 0,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2513,
-   "ocr_ms": 3,
+   "llm_ms": 2378,
+   "ocr_ms": 5,
    "ocr_cached": true,
    "prompt_tokens": 5273,
-   "completion_tokens": 259,
+   "completion_tokens": 252,
    "validation_status": "needs review",
-   "checkbox_disagreements": [
-    "medicalInstitutionFields.healthFundMember"
-   ],
+   "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
    "flagged_fields": [
-    "medicalInstitutionFields.healthFundMember"
+    "landlinePhone"
    ],
    "fields": {
     "lastName": {
@@ -7763,8 +7755,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -8009,18 +8001,16 @@
    "run": 1,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2434,
+   "llm_ms": 2329,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5273,
-   "completion_tokens": 259,
+   "completion_tokens": 252,
    "validation_status": "needs review",
-   "checkbox_disagreements": [
-    "medicalInstitutionFields.healthFundMember"
-   ],
+   "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
    "flagged_fields": [
-    "medicalInstitutionFields.healthFundMember"
+    "landlinePhone"
    ],
    "fields": {
     "lastName": {
@@ -8031,8 +8021,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -8277,15 +8267,17 @@
    "run": 2,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2520,
-   "ocr_ms": 1,
+   "llm_ms": 2584,
+   "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5273,
    "completion_tokens": 252,
-   "validation_status": "ok",
+   "validation_status": "needs review",
    "checkbox_disagreements": [],
    "checkbox_fallbacks": [],
-   "flagged_fields": [],
+   "flagged_fields": [
+    "landlinePhone"
+   ],
    "fields": {
     "lastName": {
      "truth": "Cohen",
@@ -8295,8 +8287,8 @@
      "outcome": "correct"
     },
     "firstName": {
-     "truth": "Daniel",
-     "pred": "Daniel",
+     "truth": "Dana",
+     "pred": "Dana",
      "exact": true,
      "lenient": true,
      "outcome": "correct"
@@ -8541,549 +8533,7 @@
    "run": 0,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2566,
-   "ocr_ms": 3,
-   "ocr_cached": true,
-   "prompt_tokens": 5420,
-   "completion_tokens": 268,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
-    "address.postalCode",
-    "dateOfBirth",
-    "formReceiptDateAtClinic",
-    "idNumber",
-    "injuredBodyPart",
-    "signature"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "טננהוים",
-     "pred": "טננהוים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "יהודה",
-     "pred": "יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "8775245631",
-     "pred": "8775245631",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "02",
-     "pred": "20",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
-    },
-    "dateOfBirth.month": {
-     "truth": "02",
-     "pred": "01",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
-    },
-    "dateOfBirth.year": {
-     "truth": "1995",
-     "pred": "1995",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "הרמבם",
-     "pred": "הרמבם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "1",
-     "pred": "1",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "אבן יהודה",
-     "pred": "אבן יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "312422",
-     "pred": "312422",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0502474947",
-     "pred": "0502474947",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מלצרות",
-     "pred": "מלצרות",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "04",
-     "pred": "04",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2022",
-     "pred": "2022",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "19:00",
-     "pred": "19:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "הורדים 8, תל אביב",
-     "pred": "הורדים 8, תל אביב",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "יד שמאל",
-     "pred": "יד שמאל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "חתימה X",
-     "exact": false,
-     "lenient": false,
-     "outcome": "hallucinated"
-    },
-    "formFillingDate.day": {
-     "truth": "25",
-     "pred": "25",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "01",
-     "pred": "01",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2023",
-     "pred": "2023",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "1999",
-     "pred": "1999",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "מאוחדת",
-     "pred": "מאוחדת",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o-mini",
-   "doc": "283_ex1_jpg150",
-   "kind": "robustness",
-   "run": 1,
-   "model_version": "gpt-4o-mini-2024-07-18",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2412,
-   "ocr_ms": 3,
-   "ocr_cached": true,
-   "prompt_tokens": 5420,
-   "completion_tokens": 268,
-   "validation_status": "needs review",
-   "checkbox_disagreements": [],
-   "checkbox_fallbacks": [],
-   "flagged_fields": [
-    "address.postalCode",
-    "dateOfBirth",
-    "formReceiptDateAtClinic",
-    "idNumber",
-    "injuredBodyPart",
-    "signature"
-   ],
-   "fields": {
-    "lastName": {
-     "truth": "טננהוים",
-     "pred": "טננהוים",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "firstName": {
-     "truth": "יהודה",
-     "pred": "יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "idNumber": {
-     "truth": "8775245631",
-     "pred": "8775245631",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "gender": {
-     "truth": "זכר",
-     "pred": "זכר",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfBirth.day": {
-     "truth": "02",
-     "pred": "20",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
-    },
-    "dateOfBirth.month": {
-     "truth": "02",
-     "pred": "01",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
-    },
-    "dateOfBirth.year": {
-     "truth": "1995",
-     "pred": "1995",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.street": {
-     "truth": "הרמבם",
-     "pred": "הרמבם",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.houseNumber": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.entrance": {
-     "truth": "1",
-     "pred": "1",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.apartment": {
-     "truth": "12",
-     "pred": "12",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.city": {
-     "truth": "אבן יהודה",
-     "pred": "אבן יהודה",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.postalCode": {
-     "truth": "312422",
-     "pred": "312422",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "address.poBox": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "landlinePhone": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "mobilePhone": {
-     "truth": "0502474947",
-     "pred": "0502474947",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "jobType": {
-     "truth": "מלצרות",
-     "pred": "מלצרות",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.day": {
-     "truth": "16",
-     "pred": "16",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.month": {
-     "truth": "04",
-     "pred": "04",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "dateOfInjury.year": {
-     "truth": "2022",
-     "pred": "2022",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "timeOfInjury": {
-     "truth": "19:00",
-     "pred": "19:00",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentLocation": {
-     "truth": "במפעל",
-     "pred": "במפעל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentAddress": {
-     "truth": "הורדים 8, תל אביב",
-     "pred": "הורדים 8, תל אביב",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "accidentDescription": {
-     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "injuredBodyPart": {
-     "truth": "יד שמאל",
-     "pred": "יד שמאל",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "signature": {
-     "truth": "",
-     "pred": "חתימה X",
-     "exact": false,
-     "lenient": false,
-     "outcome": "hallucinated"
-    },
-    "formFillingDate.day": {
-     "truth": "25",
-     "pred": "25",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.month": {
-     "truth": "01",
-     "pred": "01",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formFillingDate.year": {
-     "truth": "2023",
-     "pred": "2023",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.day": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.month": {
-     "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "formReceiptDateAtClinic.year": {
-     "truth": "1999",
-     "pred": "1999",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.healthFundMember": {
-     "truth": "מאוחדת",
-     "pred": "מאוחדת",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.natureOfAccident": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    },
-    "medicalInstitutionFields.medicalDiagnoses": {
-     "truth": "",
-     "pred": "",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
-    }
-   }
-  },
-  {
-   "model": "gpt-4o-mini",
-   "doc": "283_ex1_jpg150",
-   "kind": "robustness",
-   "run": 2,
-   "model_version": "gpt-4o-mini-2024-07-18",
-   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2579,
+   "llm_ms": 2364,
    "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5420,
@@ -9349,13 +8799,555 @@
   },
   {
    "model": "gpt-4o-mini",
+   "doc": "283_ex1_jpg150",
+   "kind": "robustness",
+   "run": 1,
+   "model_version": "gpt-4o-mini-2024-07-18",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 2621,
+   "ocr_ms": 3,
+   "ocr_cached": true,
+   "prompt_tokens": 5420,
+   "completion_tokens": 268,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "address.postalCode",
+    "dateOfBirth",
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "injuredBodyPart",
+    "signature"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "טננהוים",
+     "pred": "טננהוים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "יהודה",
+     "pred": "יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "8775245631",
+     "pred": "8775245631",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "02",
+     "pred": "20",
+     "exact": false,
+     "lenient": false,
+     "outcome": "wrong"
+    },
+    "dateOfBirth.month": {
+     "truth": "02",
+     "pred": "01",
+     "exact": false,
+     "lenient": false,
+     "outcome": "wrong"
+    },
+    "dateOfBirth.year": {
+     "truth": "1995",
+     "pred": "1995",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "הרמבם",
+     "pred": "הרמבם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "1",
+     "pred": "1",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "אבן יהודה",
+     "pred": "אבן יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "312422",
+     "pred": "312422",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0502474947",
+     "pred": "0502474947",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מלצרות",
+     "pred": "מלצרות",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "04",
+     "pred": "04",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2022",
+     "pred": "2022",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "19:00",
+     "pred": "19:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "הורדים 8, תל אביב",
+     "pred": "הורדים 8, תל אביב",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "יד שמאל",
+     "pred": "יד שמאל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "חתימה X",
+     "exact": false,
+     "lenient": false,
+     "outcome": "hallucinated"
+    },
+    "formFillingDate.day": {
+     "truth": "25",
+     "pred": "25",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "01",
+     "pred": "01",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2023",
+     "pred": "2023",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "1999",
+     "pred": "1999",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "מאוחדת",
+     "pred": "מאוחדת",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o-mini",
+   "doc": "283_ex1_jpg150",
+   "kind": "robustness",
+   "run": 2,
+   "model_version": "gpt-4o-mini-2024-07-18",
+   "prompt_version": "extract_283_system.v2+extract_283_user.v1",
+   "llm_ms": 2964,
+   "ocr_ms": 3,
+   "ocr_cached": true,
+   "prompt_tokens": 5420,
+   "completion_tokens": 268,
+   "validation_status": "needs review",
+   "checkbox_disagreements": [],
+   "checkbox_fallbacks": [],
+   "flagged_fields": [
+    "address.postalCode",
+    "dateOfBirth",
+    "formReceiptDateAtClinic",
+    "idNumber",
+    "injuredBodyPart",
+    "signature"
+   ],
+   "fields": {
+    "lastName": {
+     "truth": "טננהוים",
+     "pred": "טננהוים",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "firstName": {
+     "truth": "יהודה",
+     "pred": "יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "idNumber": {
+     "truth": "8775245631",
+     "pred": "8775245631",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "gender": {
+     "truth": "זכר",
+     "pred": "זכר",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfBirth.day": {
+     "truth": "02",
+     "pred": "20",
+     "exact": false,
+     "lenient": false,
+     "outcome": "wrong"
+    },
+    "dateOfBirth.month": {
+     "truth": "02",
+     "pred": "01",
+     "exact": false,
+     "lenient": false,
+     "outcome": "wrong"
+    },
+    "dateOfBirth.year": {
+     "truth": "1995",
+     "pred": "1995",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.street": {
+     "truth": "הרמבם",
+     "pred": "הרמבם",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.houseNumber": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.entrance": {
+     "truth": "1",
+     "pred": "1",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.apartment": {
+     "truth": "12",
+     "pred": "12",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.city": {
+     "truth": "אבן יהודה",
+     "pred": "אבן יהודה",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.postalCode": {
+     "truth": "312422",
+     "pred": "312422",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "address.poBox": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "landlinePhone": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "mobilePhone": {
+     "truth": "0502474947",
+     "pred": "0502474947",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "jobType": {
+     "truth": "מלצרות",
+     "pred": "מלצרות",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.day": {
+     "truth": "16",
+     "pred": "16",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.month": {
+     "truth": "04",
+     "pred": "04",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "dateOfInjury.year": {
+     "truth": "2022",
+     "pred": "2022",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "timeOfInjury": {
+     "truth": "19:00",
+     "pred": "19:00",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentLocation": {
+     "truth": "במפעל",
+     "pred": "במפעל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentAddress": {
+     "truth": "הורדים 8, תל אביב",
+     "pred": "הורדים 8, תל אביב",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "accidentDescription": {
+     "truth": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "pred": "החלקתי בגלל שהרצפה הייתה רטובה ולא היה שום שלט שמזהיר.",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "injuredBodyPart": {
+     "truth": "יד שמאל",
+     "pred": "יד שמאל",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "signature": {
+     "truth": "",
+     "pred": "חתימה X",
+     "exact": false,
+     "lenient": false,
+     "outcome": "hallucinated"
+    },
+    "formFillingDate.day": {
+     "truth": "25",
+     "pred": "25",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.month": {
+     "truth": "01",
+     "pred": "01",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formFillingDate.year": {
+     "truth": "2023",
+     "pred": "2023",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.day": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.month": {
+     "truth": "02",
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "formReceiptDateAtClinic.year": {
+     "truth": "1999",
+     "pred": "1999",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.healthFundMember": {
+     "truth": "מאוחדת",
+     "pred": "מאוחדת",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.natureOfAccident": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    },
+    "medicalInstitutionFields.medicalDiagnoses": {
+     "truth": "",
+     "pred": "",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
+    }
+   }
+  },
+  {
+   "model": "gpt-4o-mini",
    "doc": "283_ex1_jpg200_rot2",
    "kind": "robustness",
    "run": 0,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 2476,
-   "ocr_ms": 8,
+   "llm_ms": 2480,
+   "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5369,
    "completion_tokens": 271,
@@ -9408,10 +9400,10 @@
     },
     "dateOfBirth.month": {
      "truth": "02",
-     "pred": "02",
-     "exact": true,
-     "lenient": true,
-     "outcome": "correct"
+     "pred": "01",
+     "exact": false,
+     "lenient": false,
+     "outcome": "wrong"
     },
     "dateOfBirth.year": {
      "truth": "1995",
@@ -9625,8 +9617,8 @@
    "run": 1,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 6890,
-   "ocr_ms": 11,
+   "llm_ms": 2359,
+   "ocr_ms": 4,
    "ocr_cached": true,
    "prompt_tokens": 5369,
    "completion_tokens": 271,
@@ -9679,10 +9671,10 @@
     },
     "dateOfBirth.month": {
      "truth": "02",
-     "pred": "01",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
     },
     "dateOfBirth.year": {
      "truth": "1995",
@@ -9896,7 +9888,7 @@
    "run": 2,
    "model_version": "gpt-4o-mini-2024-07-18",
    "prompt_version": "extract_283_system.v2+extract_283_user.v1",
-   "llm_ms": 6717,
+   "llm_ms": 6649,
    "ocr_ms": 3,
    "ocr_cached": true,
    "prompt_tokens": 5369,
@@ -9950,10 +9942,10 @@
     },
     "dateOfBirth.month": {
      "truth": "02",
-     "pred": "01",
-     "exact": false,
-     "lenient": false,
-     "outcome": "wrong"
+     "pred": "02",
+     "exact": true,
+     "lenient": true,
+     "outcome": "correct"
     },
     "dateOfBirth.year": {
      "truth": "1995",

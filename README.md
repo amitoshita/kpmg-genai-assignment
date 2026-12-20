@@ -13,7 +13,7 @@ The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 
 ## Highlights
 - **Part 1 accuracy:** GPT-4o scores **100%** on author-reviewed ground truth (3 Hebrew forms × 3 runs), on a 150-DPI JPG and a 2°-rotated scan of the same form, and on an **English-filled form** ([details](#evaluation-make-eval)).
-- **Validation without ground truth:** the validation layer flagged **every** GPT-4o-mini extraction error (36/36) on its own, including swapped header dates, and data issues (impossible date order, 10-digit IDs) are reported, never silently "fixed".
+- **Validation without ground truth:** the validation layer flagged **every** GPT-4o-mini extraction error (35/35) on its own, including swapped header dates, and data issues (impossible date order, 10-digit IDs) are reported, never silently "fixed".
 - **Deterministic checkboxes:** gender, accident location and health fund come from checkbox geometry, de-skewed and with ambiguity detection. When the evidence is incomplete, the code falls back to the LLM instead of guessing.
 - **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
 - **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
@@ -220,9 +220,9 @@ The full pipeline runs 3 times per input per model, and every one of the 35 leaf
 - **2 robustness variants** of ex1: page 1 as a 150-DPI JPG, and a 200-DPI JPG rotated 2°
 - **1 English-filled form**, generated from the blank template by [`make_english_form.py`](part1/eval/make_english_form.py). Its English values are typed into the fields, and it ticks options the Hebrew samples don't use (female, road accident at work, Maccabi).
 
-That is 6 inputs and 210 field comparisons per run, all one template, all typed, not handwritten. 100% here means "no errors observed", not "error rate below some bound". The English form's ground truth is still marked draft until it's reviewed, so its results are listed as DRAFT. The headline accuracy uses only the 3 reviewed Hebrew forms.
+That is 6 inputs and 210 field comparisons per run, all one template, all typed, not handwritten. 100% here means "no errors observed", not "error rate below some bound". All labels, including the English form's, were reviewed and signed off by the author. The headline accuracy row uses the 3 Hebrew forms, and the English form has its own row.
 
-**Ground truth.** The labels were drafted from model output, then corrected and signed off by me (the author) against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review; unreviewed labels are refused unless `--allow-draft` is passed, and draft results are marked DRAFT. Labels follow the same "as written" rules as extraction.
+**Ground truth.** The labels were drafted from model output, then corrected and signed off by me (the author) against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review. A document with unreviewed labels is skipped, or included with `--allow-draft` and marked DRAFT, so a draft never mixes into the results silently. Labels follow the same "as written" rules as extraction.
 
 **Scoring.**
 - **Strict:** equal after Hebrew normalisation (NFC, ״→", ׳→', niqqud and bidi marks removed, whitespace collapsed), and digit by digit for numeric fields.
@@ -233,13 +233,13 @@ Errors are classified as missed, hallucinated or wrong. In these runs strict and
 | Metric (3 runs × 6 inputs) | gpt-4o | gpt-4o-mini |
 |---|---|---|
 | Accuracy, 3 Hebrew forms (strict = lenient) | **100%** | 94.0% |
-| Accuracy, JPG 150 DPI / rotated JPG | 100% / 100% | 91.4% / 92.4% |
+| Accuracy, JPG 150 DPI / rotated JPG | 100% / 100% | 91.4% / 93.3% |
 | Accuracy, English-filled form | **100%** | 100% |
-| Identical output across the 3 runs | 100% | 90.5% |
-| LLM latency p50 | ~2.2 s | ~2.5 s |
+| Identical output across the 3 runs | 100% | 89.5% |
+| LLM latency p50 | ~2.4 s | ~2.6 s |
 | OCR latency (uncached, page 1) | ~4.5–7 s | |
 | Est. cost per form (list prices) | ~$0.016 | ~$0.001 |
-| Model errors also flagged by validation (no ground truth needed) | none to flag | 36 / 36 |
+| Model errors also flagged by validation (no ground truth needed) | none to flag | 35 / 35 |
 
 **Model choice: GPT-4o.** Mini keeps making the same mistakes: it puts the printed label or the applicant's name into `signature`, and it reorders birth-date digits (02/02 → 20/02). It is also less stable. In one run it swapped ex2's two header dates, and its accuracy on the Hebrew forms was 97.1% in the Dec 19 run but 94.0% in this one, against a steady 100% for GPT-4o. It isn't faster here either. At about 1.6¢ per form, accuracy wins. A cost-sensitive alternative is to run mini first and escalate to GPT-4o whenever validation warns; on this sample, validation flagged every mini error.
 
