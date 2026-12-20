@@ -107,55 +107,80 @@ tests/           pytest suites per module, fixtures with real Document Intellige
 
 ## Architecture
 
+### Part 1: extraction pipeline (`part1/pipeline.py`)
 ```mermaid
 flowchart LR
-  subgraph P1["Part 1: Form 283"]
-    UI1["Gradio UI / CLI"] --> PIPE["ExtractionPipeline"]
-    PIPE --> DI["Azure Document Intelligence<br/>prebuilt-layout"]
-    PIPE --> GPT1["Azure OpenAI GPT-4o<br/>strict json_schema"]
-    PIPE --> PP["Post-processing<br/>(checkbox geometry, printed 0)"]
-    PP --> VAL["Validation report"]
-  end
-  subgraph P2["Part 2: HMO chatbot"]
-    UI2["Gradio frontend<br/>all session state in gr.State"] -- "POST /v1/chat<br/>{phase, profile, history, message}" --> API["FastAPI, stateless<br/>(any worker serves any request)"]
-    API --> COL["Collection phase<br/>update_user_info / confirm_user_info"]
-    API --> QA["Q&A phase<br/>search_services / request_profile_change"]
-    QA --> IDX["KB index (read-only)<br/>324 records + embeddings"]
-    COL --> GPT2["GPT-4o"]
-    QA --> GPT2
-    IDX --> EMB["ada-002"]
-  end
+  UI1["Gradio UI / CLI"] --> OCR["OCR<br/>Document Intelligence<br/>prebuilt-layout"]
+  OCR --> LAY["Layout view<br/>visual rows +<br/>checkbox pairing"]
+  LAY --> GPT["GPT-4o<br/>strict json_schema"]
+  GPT --> PP["Post-processing<br/>checkbox geometry, printed 0,<br/>ID as written"]
+  PP --> VAL["Validation report"]
+  LAY -. "checkbox pairs" .-> PP
+  OCR -. "word confidence, digits on page,<br/>label positions" .-> VAL
 ```
 
-### Part 2 session flow
+### Part 2: chatbot service (`part2/backend`)
+```mermaid
+flowchart LR
+  FE["Gradio frontend<br/>all session state in gr.State"] -->|"POST /v1/chat<br/>phase, profile, history, message"| API["FastAPI /v1/chat<br/>stateless, re-validates<br/>the client profile"]
+  API <-->|"prompt + tools / tool calls"| LLM["GPT-4o"]
+  API -->|"collection: update_user_info, confirm_user_info<br/>Q&A: request_profile_change"| VALID["Server-side validators<br/>the authority: accept / reject"]
+  VALID --> PROF["Updated profile + status"]
+  API -->|"Q&A: search_services"| RET["Retriever<br/>filter HMO + tier, then services,<br/>then cosine rank"]
+  RET -->|"embed the query"| ADAQ["ada-002"]
+  RET --> IDX["KB index, read-only<br/>324 records + 6 overviews"]
+  subgraph BUILD["Built once at startup, cached on disk"]
+    HTML["phase2_data/*.html"] --> PARSER["Parser<br/>324 records + contacts"]
+    PARSER --> EMB["ada-002 embeddings"]
+  end
+  EMB --> IDX
+  PROF -. "reply, updated state, sources" .-> FE
+```
+
+### Part 2 session flow (`phases/collection.py`, `phases/qa.py`)
+The states are the API's `status` values. `collecting` and `awaiting_confirmation` run with `phase=collection`, and `confirmed` and `answered` with `phase=qa`.
 ```mermaid
 stateDiagram-v2
   [*] --> collecting: client greeting (no backend call)
-  collecting --> collecting: update_user_info, server validates, model asks for what is missing
+  collecting --> collecting: update_user_info, rejected values fed back, model asks for what is missing
   collecting --> awaiting_confirmation: all 8 fields valid, model shows the summary
-  awaiting_confirmation --> collecting: user corrects or adds details
-  awaiting_confirmation --> qa: confirm_user_info (accepted only if the summary was already shown)
-  qa --> qa: search_services, then a grounded answer
-  qa --> awaiting_confirmation: request_profile_change applied (e.g. a new tier)
+  awaiting_confirmation --> awaiting_confirmation: valid correction, updated summary
+  awaiting_confirmation --> collecting: a field becomes missing or invalid (server re-validation)
+  awaiting_confirmation --> confirmed: confirm_user_info, accepted only if the summary was shown and nothing changed this turn
+  confirmed --> answered: Q&A turn (search_services, or a rejected change)
+  answered --> answered: next question, or a rejected request_profile_change (nothing changes)
+  confirmed --> awaiting_confirmation: request_profile_change applied
+  answered --> awaiting_confirmation: request_profile_change applied (e.g. a new tier)
+  note left of collecting: Start over (client-side) resets any state to here
 ```
 
-### One Q&A turn
+### One Q&A turn (`phases/qa.py`)
+The first LLM call uses `tool_choice=required`, so the model must either search or change a detail.
 ```mermaid
 sequenceDiagram
-  participant B as Browser (gr.State)
+  participant B as Browser
   participant F as FastAPI /v1/chat
   participant L as GPT-4o
-  participant K as KB index + ada-002
-  B->>F: phase=qa, confirmed, profile, history, message (+ X-Request-ID)
+  participant K as KB + ada-002
+  B->>F: phase=qa, profile, history, message (+ X-Request-ID)
   F->>F: re-validate the client-held profile (untrusted)
-  F->>L: system(qa.v4: user HMO/tier + catalog) + history, tool_choice=required
-  L-->>F: search_services(services=[...], categories=[...], query="Hebrew keywords", compare_tiers)
-  F->>K: filter HMO + tier, then services, then cosine rank (query embedded with ada-002)
-  K-->>F: records (verbatim) + contacts
-  F->>L: tool result, then answer
-  L-->>F: answer grounded in the records
-  F->>F: sanitize links (KB URLs only)
-  F-->>B: reply, updated state, sources, contacts, usage, latency, request_id
+  F->>L: system qa.v4 (HMO, tier, catalog) + history, tool_choice=required
+  alt question about services
+    L-->>F: search_services(services, categories, Hebrew keywords, compare_tiers)
+    F->>K: embed query, filter HMO + tier, then services, then cosine rank
+    K-->>F: records (verbatim) + contacts
+    F->>L: tool result (tool_choice=auto, at most one more search)
+    L-->>F: answer grounded in the records
+    Note over F,K: Off-KB question = no catalog match. Neighbours go to the model only, no sources are returned, and the model says it is not covered.
+    F->>F: sanitize links (KB URLs only)
+    F-->>B: status=answered, reply, sources, contacts
+  else user changes a detail
+    L-->>F: request_profile_change(changed fields)
+    F->>F: server-side validators (the authority)
+    F->>L: applied or rejected + instruction (tool_choice=none)
+    L-->>F: updated summary and a request to confirm, or the reason for rejection
+    F-->>B: applied = phase=collection, awaiting_confirmation, no sources. Rejected = answered, profile unchanged
+  end
 ```
 
 ---
