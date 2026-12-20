@@ -254,7 +254,7 @@ def main() -> None:
     log_event(logger, "part1_app_start")
     port = int(os.getenv("PART1_PORT", "7860"))
     build_app().queue(default_concurrency_limit=4).launch(
-        server_name="127.0.0.1", server_port=port, theme=THEME, css=CSS, head=HEAD,
+        server_name=os.getenv("SERVER_HOST", "127.0.0.1"), server_port=port, theme=THEME, css=CSS, head=HEAD,
     )
 
 

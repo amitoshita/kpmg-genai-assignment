@@ -1,0 +1,56 @@
+# docker compose up --build
+#   backend  -> http://localhost:8000/docs   (Part 2 API)
+#   frontend -> http://localhost:7861        (Part 2 chat UI; talks to the backend service by name)
+#   part1    -> http://localhost:7860        (Part 1 extraction UI)
+# Azure settings come from .env at runtime (never baked into the image).
+name: kpmg-genai
+
+x-app: &app
+  build: .
+  image: kpmg-genai:latest
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  backend:
+    <<: *app
+    command: ["uvicorn", "part2.backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8000:8000"]
+    volumes:
+      - kb-cache:/app/.cache   # ada-002 embeddings cached across restarts
+      - logs:/app/logs
+    healthcheck:
+      # Healthy only once the knowledge-base index is loaded.
+      test: ["CMD", "python", "-c", "import sys, urllib.request; body = urllib.request.urlopen('http://localhost:8000/health', timeout=4).read(); sys.exit(0 if b'\"kb_ready\":true' in body else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  frontend:
+    <<: *app
+    command: ["python", "-m", "part2.frontend.app"]
+    environment:
+      BACKEND_URL: http://backend:8000   # service name on the compose network (overrides .env)
+      SERVER_HOST: 0.0.0.0
+      FRONTEND_PORT: "7861"
+    ports: ["7861:7861"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  part1:
+    <<: *app
+    command: ["python", "-m", "part1.app"]
+    environment:
+      SERVER_HOST: 0.0.0.0
+      PART1_PORT: "7860"
+    ports: ["7860:7860"]
+    volumes:
+      - ocr-cache:/app/.cache   # Document Intelligence results cached by file hash
+      - logs:/app/logs
+
+volumes:
+  kb-cache:
+  ocr-cache:
+  logs:

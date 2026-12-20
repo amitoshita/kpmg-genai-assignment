@@ -44,8 +44,16 @@ make test                # 217 tests, all Azure calls mocked
 | `make eval` | Part 1 eval: both models × 3 runs × 5 inputs | |
 | `make eval-qa` | Part 2 eval: 19 Q&A cases × 3 runs through the real API | |
 | `make demo` | Scripted Hebrew and English conversations against the running backend, with automatic checks | |
+| `docker compose up --build` | All three services in containers (see below) | :8000 / :7861 / :7860 |
 
-Settings (see `.env.example`): `CHAT_MODEL` (gpt-4o), `MAX_RETRIES` (4), `REQUEST_TIMEOUT_S`, `CHAT_REQUEST_TIMEOUT_S`, `MAX_CONCURRENT_LLM_CALLS` (per worker), `ENFORCE_ID_CHECKSUM` (false) and `BACKEND_URL`. Read Hebrew output in the UI or in files; terminals often display RTL text reversed.
+### With Docker
+```bash
+cp .env.example .env     # fill in the Azure settings first
+docker compose up --build
+```
+This starts three services from one image: `backend` on :8000, `frontend` on :7861 and `part1` on :7860. The frontend reaches the backend by its service name (`BACKEND_URL=http://backend:8000`) and starts only once the backend's healthcheck reports the knowledge base loaded. Azure settings are injected at runtime from `.env` (`env_file`) and are never copied into the image; `.dockerignore` excludes `.env`, the venv, caches and logs. The image installs runtime dependencies only, from `uv.lock`, and runs as a non-root user. Named volumes keep the embedding cache, the OCR cache and the logs across restarts.
+
+Settings (see `.env.example`): `CHAT_MODEL` (gpt-4o), `MAX_RETRIES` (4), `REQUEST_TIMEOUT_S`, `CHAT_REQUEST_TIMEOUT_S`, `MAX_CONCURRENT_LLM_CALLS` (per worker), `ENFORCE_ID_CHECKSUM` (false) and `BACKEND_URL`, plus `SERVER_HOST`, `FRONTEND_PORT` and `PART1_PORT` for the UIs. Read Hebrew output in the UI or in files; terminals often display RTL text reversed.
 
 ### Repository layout
 ```
@@ -272,6 +280,8 @@ Negative-control unit tests show each check fails on a wrong reply.
 | Latency, single user (from `make demo`) | collection turn ~2–3 s, Q&A turn ~3–4 s (2 LLM calls + 1 embedding) |
 | Latency under the eval's concurrent load | p50 9.3 s, p95 25 s, inflated by 138 rate-limit back-offs |
 
+**About the one failure:** it was **not a wrong answer**. `en-off-kb-vaccine` (run 1) received an HTTP 503 because the shared Azure OpenAI deployment kept rate-limiting (429) while the eval ran 3 cases concurrently. The request was retried 4 times with backoff that honoured `Retry-After`, and then the API returned its typed, bilingual "AI service temporarily unavailable" error, as designed. The same case passed in the other two runs, and every turn that received an answer passed every quality check.
+
 The same scenarios also run as `make demo`, with automatic checks:
 - every collection reply asks for all missing fields
 - no collection reply states a benefit figure
@@ -332,4 +342,4 @@ The eval uses a small, hand-designed case set. A production eval would add real 
 - **Rate limits:** under concurrent load the shared deployment returns 429s. Production would need provisioned throughput or a quota increase, per-tenant rate limiting at the API gateway, and possibly a queue for bursts.
 - **No authentication** on the API. Production would put it behind an identity provider, add TLS, and keep an audit log without PII.
 - **Session persistence** across refreshes is not implemented, by design (see Assumptions); `sessionStorage` is the low-risk option.
-- **Deployment:** there is no Dockerfile or docker-compose yet. The service is stateless and 12-factor, so containerising it is straightforward. It is listed as a bonus milestone.
+- **Deployment:** `docker compose` covers local and demo runs. Production would add a container registry and an orchestrator (e.g. Azure Container Apps) with several backend replicas, Key Vault for secrets instead of `.env`, and central log shipping (e.g. Azure Monitor) for the JSON logs.

@@ -310,7 +310,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     port = int(os.getenv("FRONTEND_PORT", "7861"))
     build_app().queue(default_concurrency_limit=32).launch(
-        server_name="127.0.0.1", server_port=port, theme=THEME, css=CSS, head=HEAD,
+        server_name=os.getenv("SERVER_HOST", "127.0.0.1"), server_port=port, theme=THEME, css=CSS, head=HEAD,
         allowed_paths=[str(ASSETS)],
     )
 
