@@ -15,7 +15,9 @@ import os
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no telemetry from an app handling PII
 
 import copy
+import html
 import logging
+import re
 import uuid
 from pathlib import Path
 from typing import Any
@@ -25,6 +27,7 @@ import httpx
 from dotenv import load_dotenv
 from gradio import ChatMessage
 
+from shared.bidi import bdi, iso_html, keep
 from shared.text import contains_hebrew
 from shared.ui import (
     CSS,
@@ -129,21 +132,47 @@ def _display_value(field: str, value: Any, lang: str) -> str:
     return str(value)
 
 
+SOURCE_KEYS = ("category", "service", "hmo", "tier", "benefit")
+
+
 def _sources_html(turn: dict[str, Any], lang: str) -> str:
     t = TEXT[lang]
-    head = "".join(f"<th>{esc(c)}</th>" for c in t["source_cols"])
+    head = "".join(f"<th>{iso_html(c)}</th>" for c in t["source_cols"])
     rows = "".join(
-        f"<tr><td>{esc(s['category'])}</td><td>{esc(s['service'])}</td><td>{esc(s['hmo'])}</td>"
-        f"<td>{esc(s['tier'])}</td><td>{esc(s['benefit'])}</td></tr>"
-        for s in turn["sources"]
+        "<tr>" + "".join(f"<td>{iso_html(src[k])}</td>" for k in SOURCE_KEYS) + "</tr>"
+        for src in turn["sources"]
     )
     contacts = "".join(
-        f'<div class="contact">📞 {esc(c["category"])} · {esc(c["hmo"])}: {esc(c["phones"])} · '
-        f'<a href="{esc(c["url"])}" target="_blank" rel="noopener">{esc(c["url"])}</a></div>'
+        f'<div class="contact">📞 {iso_html(c["category"])} · {iso_html(c["hmo"])}: {iso_html(c["phones"])} · '
+        f'<a href="{html.escape(c["url"])}" target="_blank" rel="noopener">{html.escape(c["url"])}</a></div>'
         for c in turn.get("contacts", [])
     )
-    return (f'<details class="sources"><summary>{esc(t["sources"])} ({len(turn["sources"])})</summary>'
+    return (f'<details class="sources"><summary>{iso_html(t["sources"])} ({len(turn["sources"])})</summary>'
             f"<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{contacts}</details>")
+
+
+# Markdown-safe isolation for LLM replies: only number/phone tokens become LTR islands (with a hyphenated
+# Hebrew prefix like "ל-" kept on the same line); links, URLs and code are left untouched.
+_SKIP = re.compile(r"\[[^\]]*\]\([^)]*\)|https?://\S+|`[^`]*`")
+_NUMBER_TOKEN = re.compile(
+    r"(?<![\w*/.:=])((?:[\u05D0-\u05EA]{1,2}-)?)(\d+(?:[-/.,:]\d+)*(?:\*(?!\*)|%)?)(?![\w/])"
+)
+
+
+def isolate_reply(markdown: str) -> str:
+    def fix(segment: str) -> str:
+        def wrap(m: re.Match[str]) -> str:
+            island = f'<bdi dir="ltr" class="keep">{m.group(2)}</bdi>'
+            return keep(m.group(1) + island) if m.group(1) else island
+        return _NUMBER_TOKEN.sub(wrap, segment)
+
+    out, pos = [], 0
+    for m in _SKIP.finditer(markdown):
+        out.append(fix(markdown[pos:m.start()]))
+        out.append(m.group())
+        pos = m.end()
+    out.append(fix(markdown[pos:]))
+    return "".join(out)
 
 
 def render_chat(session: dict[str, Any]) -> list[ChatMessage]:
@@ -154,7 +183,7 @@ def render_chat(session: dict[str, Any]) -> list[ChatMessage]:
         if turn.get("error"):
             messages.append(ChatMessage(role="assistant", content=f"⚠️ {turn['error']}"))
             continue
-        content = turn["reply"]
+        content = isolate_reply(turn["reply"])
         if turn.get("sources"):
             content += "\n\n" + _sources_html(turn, lang)  # sources live inside the same bot message
         messages.append(ChatMessage(role="assistant", content=content))
@@ -178,23 +207,25 @@ def render_card(session: dict[str, Any]) -> str:
     for field in FIELDS:
         value = profile.get(field)
         filled = value not in (None, "")
-        shown = esc(_display_value(field, value, lang)) if filled else '<span class="empty">—</span>'
-        items.append(f'<li><span class="label">{"✅" if filled else "⬜"} {esc(t["fields"][field])}</span>'
+        shown = bdi(_display_value(field, value, lang)) if filled else '<span class="empty">—</span>'
+        items.append(f'<li><span class="label">{"✅" if filled else "⬜"} {iso_html(t["fields"][field])}</span>'
                      f'<span class="value">{shown}</span></li>')
-    note = f'<p class="muted" style="margin-top:10px">{esc(t["confirmed_note"])}</p>' if session["confirmed"] else ""
+    note = ""
+    if session["confirmed"]:
+        note = f'<p class="muted" style="margin-top:10px">{iso_html(t["confirmed_note"])}</p>'
     last = session["turns"][-1] if session["turns"] else {}
     request = ""
     if last:
         latency = f" · {last['latency_ms']} ms" if last.get("latency_ms") else ""
         request = f' · request <code>{esc(last.get("request_id", ""))}</code>{latency}'
-    debug = (f'<details class="debug"><summary>{esc(t["debug"])}</summary><div class="muted">'
+    debug = (f'<details class="debug"><summary>{iso_html(t["debug"])}</summary><div class="muted" dir="ltr">'
              f'session <code>{esc(session["session_id"])}</code> · turn {len(session["turns"])}{request}'
              "</div></details>")
-    pill = f'<span class="pill {PILL_CLASS[phase]}">{esc(t["phases"][phase])}</span>'
-    return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["details"])}</h3>'
+    pill = f'<span class="pill {PILL_CLASS[phase]}">{iso_html(t["phases"][phase])}</span>'
+    return (f'<div class="card" dir="{direction(lang)}"><h3>{iso_html(t["details"])}</h3>'
             f'<div class="badges">{pill}{badges}</div>'
             f'<ul class="field-list">{"".join(items)}</ul>{note}'
-            f'<p class="muted" style="margin-top:12px">{esc(t["privacy"])}</p>{debug}</div>')
+            f'<p class="muted" style="margin-top:12px">{iso_html(t["privacy"])}</p>{debug}</div>')
 
 
 def render_header(lang: str) -> str:

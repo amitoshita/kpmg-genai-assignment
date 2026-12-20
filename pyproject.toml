@@ -41,3 +41,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 "shared/ui.py" = ["E501"]  # CSS inside a string
+"part1/messages.py" = ["E501"]  # one template per line reads better than wrapped strings

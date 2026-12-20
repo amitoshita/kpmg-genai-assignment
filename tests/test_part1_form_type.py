@@ -7,6 +7,7 @@ the "בל/283" footer) and an unrelated invoice.
 
 import hashlib
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -94,10 +95,15 @@ async def test_hallucinated_values_on_a_non_283_document_are_flagged(tmp_path):
 def test_warning_is_localised_and_shown_as_a_banner():
     report = validate(Form283.empty(), ocr=load_non283("non283_invoice")).to_dict()
     issue = next(i for i in report["issues"] if i["code"] == "not_form_283")
-    assert "טופס 283" in localize(issue, "he") and "{" not in localize(issue, "he")
+    he_text = re.sub(r"<[^>]+>", "", localize(issue, "he"))
+    assert "טופס 283" in he_text and "{" not in he_text
     he, en = render_report(report, None, "he"), render_report(report, None, "en")
-    assert 'class="alert-banner"' in he and "לא טופס 283" in he
-    assert "This does not look like form 283" in en and "Not form 283" in en
+    def visible(x: str) -> str:
+        return re.sub(r"<[^>]+>", "", x)
+
+    assert 'class="alert-banner"' in he and "לא טופס 283" in visible(he)
+    assert '<bdi dir="ltr" class="keep">283</bdi>' in he  # the number is an isolated island
+    assert "This does not look like form 283" in visible(en) and "Not form 283" in visible(en)
 
 
 def test_real_sample_has_no_banner():

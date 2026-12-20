@@ -12,6 +12,8 @@ import html
 
 import gradio as gr
 
+from shared.bidi import iso_html
+
 ACCENT = gr.themes.Color(
     c50="#eef6ff", c100="#d9eaff", c200="#bcdaff", c300="#8ec3ff", c400="#59a2fb",
     c500="#337ff5", c600="#1d62ea", c700="#164dd6", c800="#183fad", c900="#1a3a88", c950="#142554",
@@ -139,10 +141,42 @@ details.sources .contact { margin-top: 6px; unicode-bidi: plaintext; }
                font-size: 0.88rem; }
 .findings li:last-child { border-bottom: 0; }
 .findings .pill { flex: 0 0 auto; font-size: 0.75rem; padding: 2px 9px; }
-.findings .field { font-family: ui-monospace, monospace; font-size: 0.8rem; color: #334155; direction: ltr;
-                   unicode-bidi: isolate; }
 .findings .msg { color: #475569; unicode-bidi: plaintext; }
 #json-out, #json-out * { direction: ltr; text-align: left; }
+/* JSON stays LTR, but each token is its own bidi island: a Hebrew string value ("אבן יהודה") renders as a
+   correct RTL run (quotes included) instead of being reordered with its neighbours. CodeMirror's token
+   classes are generated, so the rule targets every token span. */
+#json-out .cm-line span { unicode-bidi: plaintext; }
+
+/* ---- Bidi ---------------------------------------------------------------------------------------- */
+.keep { white-space: nowrap; }
+.msg, .field-list li, .fields-table td, .fields-table th, details.sources td, .contact { unicode-bidi: plaintext; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { display: inline-block; direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, monospace;
+  font-size: 0.74rem; color: #334155; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px;
+  padding: 1px 6px; }
+.fields-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; border: none !important; }
+.fields-table th, .fields-table td, .fields-table tr { border: none !important; border-bottom: 1px solid #eef1f6 !important;
+  background: transparent !important; }
+.fields-table th, .fields-table td { padding: 7px 8px; border-bottom: 1px solid #eef1f6; text-align: start;
+  vertical-align: top; }
+.fields-table thead th { color: #64748b; font-weight: 600; font-size: 0.8rem; }
+.fields-table tbody th { color: #475569; font-weight: 500; width: 42%; }
+.fields-table .empty { color: #cbd5e1; }
+#chat a, .contact a { unicode-bidi: isolate; direction: ltr; }
+
+/* Gradio forces direction:ltr on its own labels; in Hebrew mode they must be RTL (their Latin parts are
+   isolated with FSI/PDI by shared.bidi.iso_text). */
+html[dir="rtl"] [data-testid="block-label"], html[dir="rtl"] [data-testid="block-info"],
+html[dir="rtl"] label, html[dir="rtl"] .label-wrap, html[dir="rtl"] .tab-nav button,
+html[dir="rtl"] [role="tab"], html[dir="rtl"] button.lg { direction: rtl; }
+/* File names in the samples gallery are Latin: keep them LTR in Hebrew mode ("283_ex1.pdf"). */
+html[dir="rtl"] .gallery-item, html[dir="rtl"] .gallery-item * { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] [data-testid="block-label"] { unicode-bidi: plaintext; }
+/* Accordion: in Hebrew the arrow sits on the right (the start side), before the title. Collapsed it points
+   left (toward the reading direction, Gradio's rotate(90deg)); open it points down. */
+html[dir="rtl"] .label-wrap { justify-content: flex-start; gap: 10px; }
+html[dir="rtl"] .label-wrap .icon { order: -1; }
 /* Gradio pins the upload's clear (✕) button to the top-right corner, which in RTL is where the label sits:
    move it to the opposite corner so the label is never covered. */
 html[dir="rtl"] #file-in .icon-button-wrapper.top-panel { right: auto !important; left: 6px !important; }
@@ -165,7 +199,7 @@ TIER_EN = {"זהב": "Gold", "כסף": "Silver", "ארד": "Bronze"}
 
 
 def badge(text: str, css_class: str = "badge-neutral") -> str:
-    return f'<span class="badge {css_class}">{esc(text)}</span>'
+    return f'<span class="badge {css_class}">{iso_html(text)}</span>'
 
 
 def direction(lang: str) -> str:
@@ -173,5 +207,5 @@ def direction(lang: str) -> str:
 
 
 def header_html(title: str, subtitle: str, badges: str = "", lang: str = "he") -> str:
-    return (f'<div class="app-header" dir="{direction(lang)}"><h1>{esc(title)}</h1><p>{esc(subtitle)}</p>'
+    return (f'<div class="app-header" dir="{direction(lang)}"><h1>{iso_html(title)}</h1><p>{iso_html(subtitle)}</p>'
             f'<div class="badges">{badges}</div></div>')

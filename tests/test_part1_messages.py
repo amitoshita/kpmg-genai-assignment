@@ -1,5 +1,6 @@
 """Hebrew rendering of validation findings (part1/messages.py)."""
 
+import html
 import json
 import re
 from datetime import date
@@ -31,6 +32,11 @@ def test_every_code_in_the_code_has_a_hebrew_template():
     assert set(REASONS) == set(CORRECTIONS_HE)
 
 
+def visible(html_text: str) -> str:
+    """What the reader sees: tags removed, entities decoded."""
+    return html.unescape(re.sub(r"<[^>]+>", "", html_text))
+
+
 def test_real_findings_render_in_hebrew_without_placeholders():
     note = Note("mobilePhone", "x", "6502474947", "0502474947", code="printed_zero_misread", params={"digit": "6"})
     disagreement = Note("medicalInstitutionFields.healthFundMember", "x", "הנפגע אינו חבר בקופת חולים", "",
@@ -38,18 +44,43 @@ def test_real_findings_render_in_hebrew_without_placeholders():
     issues = _issues("ex1", notes=[note, disagreement], ocr=load_ocr("ex1"))
     rendered = {i["code"]: localize(i, "he") for i in issues}
     for text in rendered.values():
-        assert contains_hebrew(text) and "{" not in text
-    assert rendered["date_order"].startswith("תאריך קבלת הטופס בקופה (02/02/1999) מוקדם מ")
-    assert rendered["auto_correction"] == (
+        assert contains_hebrew(visible(text)) and "{" not in text
+    assert visible(rendered["date_order"]).startswith("תאריך קבלת הטופס בקופה (02/02/1999) מוקדם מ")
+    assert visible(rendered["auto_correction"]) == (
         "בתיבה הראשונה מודפס 0; ה-OCR קרא אותו כ-'6' (שונה מ-'6502474947' ל-'0502474947')")
-    assert "המודל קרא: 'הנפגע אינו חבר בקופת חולים'" in rendered["checkbox_disagreement"]
-    assert "'∅'" in rendered["checkbox_disagreement"]  # empty value shown explicitly
+    assert "המודל קרא: 'הנפגע אינו חבר בקופת חולים'" in visible(rendered["checkbox_disagreement"])
+    assert "'∅'" in visible(rendered["checkbox_disagreement"])  # empty value shown explicitly
     assert {i["field"] for i in issues} >= {"idNumber", "address.postalCode"}  # paths untouched
 
 
-def test_english_keeps_the_original_message_and_unknown_codes_fall_back():
-    issue = _issues("ex2")[0]
-    assert localize(issue, "en") == issue["message"]
+def test_values_and_latin_fragments_are_isolated_and_prefixes_kept_with_values():
+    """The bidi contract: every number / quoted value / Latin fragment is a <bdi> island; 'מ-' + value never splits."""
+    note = Note("mobilePhone", "x", "6502474947", "0502474947", code="printed_zero_misread", params={"digit": "6"})
+    issues = {i["code"]: i for i in _issues("ex1", notes=[note], ocr=load_ocr("ex1"))}
+    correction = localize(issues["auto_correction"], "he")
+    assert '<span class="keep">מ-<bdi dir="ltr" class="keep">&#x27;6502474947&#x27;</bdi></span>' in correction
+    assert '<span class="keep">ל-<bdi dir="ltr" class="keep">&#x27;0502474947&#x27;</bdi></span>' in correction
+    assert '<span class="keep">ה-<bdi dir="ltr" class="keep">OCR</bdi></span>' in correction
+    postal = localize(issues["postal_code_format"], "he")
+    assert '<bdi dir="ltr" class="keep">&#x27;312422&#x27;</bdi>' in postal
+    assert '<bdi dir="ltr" class="keep">7</bdi>' in postal
+    # Hebrew value inside an English sentence is an RTL island (auto direction), not forced LTR.
+    disagreement = Note("medicalInstitutionFields.healthFundMember", "x", "מכבי", "", "checkbox_disagreement",
+                        code="checkbox_disagreement")
+    issue = next(i for i in _issues("ex3", notes=[disagreement]) if i["code"] == "checkbox_disagreement")
+    en = localize(issue, "en")
+    assert "<bdi>&#x27;מכבי&#x27;</bdi>" in en
+
+
+def test_values_are_escaped():
+    issue = {"code": "mobile_format", "message": "x", "params": {"value": "<script>alert(1)</script>"}}
+    out = localize(issue, "he")
+    assert "<script>" not in out and "&lt;script&gt;" in out
+
+
+def test_english_renders_from_templates_and_unknown_codes_fall_back():
+    issue = next(i for i in _issues("ex2") if i["code"] == "date_order")
+    assert visible(localize(issue, "en")).startswith("The clinic receipt date (03/07/2001) is before the")
     unknown = {"code": "something_new", "message": "Plain English", "params": {}}
     assert localize(unknown, "he") == "Plain English"
     missing_param = {"code": "id_length", "message": "9 digits", "params": {}}

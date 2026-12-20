@@ -18,7 +18,7 @@ The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 - **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
 - **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
 - **Q&A eval: 100% of answered turns pass** every check (routing, isolation, figures, extensions, off-KB refusals, profile changes) across 19 hard cases × 3 runs. The single failure was a rate-limit 503 from the shared deployment ([details](#evaluation-make-eval-qa)).
-- **Engineering:** Docker Compose for all three services, 247 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
+- **Engineering:** Docker Compose for all three services, 263 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
 
 ---
 
@@ -42,7 +42,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python
 make install             # uv sync (Python 3.12 + locked dependencies)
 cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
 make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
-make test                # 247 tests, all Azure calls mocked
+make test                # 263 tests, all Azure calls mocked
 ```
 
 | Command | What it does | URL |
@@ -314,6 +314,11 @@ There is no scripted question flow and no form. The model converses and calls to
 ### Frontend (Gradio)
 - **All session state lives in `gr.State`:** UI language, phase, profile, confirmed flag, the history sent to the backend, and per-turn sources and request IDs. The frontend talks only to the backend; a test asserts it imports no Azure SDK and no secrets config.
 - **Hebrew-first RTL.** A עברית / English toggle flips the page direction and every label. Chat bubbles are mirrored like WhatsApp in Hebrew (bot right, user left) and normal in English, and each paragraph takes its own direction, so English answers inside a Hebrew page read correctly.
+- **Bidirectional text, handled systematically** (`shared/bidi.py`). Inside Hebrew text, every LTR fragment becomes an isolated island, so it can't reorder or flip: numbers, quoted values, IDs, phones like "2700*" or "03-9766111", field paths and Latin words.
+  - **HTML** (reports, cards, sources, chat replies) uses `<bdi>`.
+  - **Gradio's own labels** are plain text, so they use the Unicode isolates FSI/PDI. In Hebrew mode the labels are switched to RTL, overriding Gradio's forced LTR, and the accordion arrow moves to the right.
+  - **Templates:** validation findings come from Hebrew and English templates (`part1/messages.py`) that isolate each value. A hyphenated prefix stays on the same line as its value ("ל-'0502474947'"), and field paths are shown as LTR chips.
+  - **JSON view:** the JSON keeps its LTR structure, and each string value is its own bidi island, so Hebrew values read correctly. Part 1 also has a readable **Fields** tab (Hebrew/English label + value) next to the raw JSON.
 - **Details card:** a colored phase pill, ✅/⬜ fields, HMO and tier badges, and a collapsible technical section with the session and request IDs.
 - **Sources:** a collapsed "מקורות (N)" / "Sources (N)" section inside each answer, quoting the KB records and the contact line.
 - **Messages and errors:** your message appears immediately, and backend errors show in the user's language with the state unchanged, so retrying just works.
@@ -377,10 +382,10 @@ The eval uses a small, hand-designed case set. A production eval would add real 
   - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
   - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
 - **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
-- **Tests:** `make test` runs **247 tests** with no network access:
-  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (9); Hebrew rendering of the validation findings (4); out-of-scope documents, i.e. form-type detection, a pipeline run on non-283 documents and the UI banner (13)
-  - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500, OpenAPI and the bounded LLM context (26); frontend logic with the backend mocked over HTTP, including the history window (12); eval-checker negative controls and the link sanitizer (9)
-  - shared: retry, logging, prompts, Hebrew text and atomic cache writes (16)
+- **Tests:** `make test` runs **263 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (9); bidi-safe rendering of the validation findings in Hebrew and English (6); out-of-scope documents, i.e. form-type detection, a pipeline run on non-283 documents and the UI banner (13)
+  - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500, OpenAPI and the bounded LLM context (26); frontend logic with the backend mocked over HTTP, including the history window and bidi isolation of replies and sources (14); eval-checker negative controls and the link sanitizer (9)
+  - shared: retry, logging, prompts, Hebrew text and atomic cache writes (16); bidi helpers and the isolated Gradio labels (12)
 
   `ruff` lint is clean.
 - **Git history:** one commit per milestone and per fix, each with its reasoning.

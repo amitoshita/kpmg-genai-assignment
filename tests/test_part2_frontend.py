@@ -57,9 +57,11 @@ async def test_send_posts_full_client_state_and_updates_it(backend):
                                            {"role": "assistant", "content": "40% הנחה על סתימות"}]
     assert box == "" and "כללית" in profile and "1234 ms" in profile
     # Sources are inside the same bot message (not a separate bubble), as a collapsed expander.
-    assert chat[-1].role == "assistant" and chat[-1].content.startswith("40% הנחה על סתימות")
+    assert chat[-1].role == "assistant"
+    assert chat[-1].content.startswith('<bdi dir="ltr" class="keep">40%</bdi> הנחה על סתימות')
     assert '<details class="sources"><summary>מקורות (1)</summary>' in chat[-1].content
-    assert "40% הנחה" in chat[-1].content and "שלוחה 3" in chat[-1].content
+    assert '<td><bdi dir="ltr" class="keep">40%</bdi> הנחה</td>' in chat[-1].content
+    assert 'שלוחה <bdi dir="ltr" class="keep">3</bdi>' in chat[-1].content
     assert not any(m.metadata for m in chat)
 
 
@@ -158,3 +160,22 @@ async def test_overlong_message_is_rejected_locally_with_a_clear_message(backend
     _, after, chat, _ = await ui.send("א" * (ui.MAX_MESSAGE_CHARS + 1), ui.new_session())
     assert calls == [] and after["history"] == []
     assert "ארוכה מדי" in chat[-1].content
+
+
+
+def test_reply_isolation_keeps_markdown_and_links_intact():
+    reply = ("במסלול כסף: **40% הנחה**. תור: 2700* או 03-9766111 שלוחה 3, או "
+             "[מרפאות שיניים](https://www.clalit.co.il/he/dental). התקשרו ל-3555*")
+    out = ui.isolate_reply(reply)
+    assert "**40% הנחה**" in out                                    # bold untouched
+    assert "[מרפאות שיניים](https://www.clalit.co.il/he/dental)" in out  # link and URL untouched
+    for token in ("2700*", "03-9766111", "3"):
+        assert f'<bdi dir="ltr" class="keep">{token}</bdi>' in out
+    assert '<span class="keep">ל-<bdi dir="ltr" class="keep">3555*</bdi></span>' in out  # prefix glued
+
+
+def test_sources_and_contacts_isolate_phone_numbers():
+    turn = {"sources": REPLY["sources"], "contacts": REPLY["contacts"]}
+    out = ui._sources_html(turn, "he")
+    assert '<bdi dir="ltr" class="keep">2700*</bdi>' in out and '<bdi dir="ltr" class="keep">03-9766111</bdi>' in out
+    assert '<bdi dir="ltr" class="keep">40%</bdi>' in out

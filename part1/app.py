@@ -21,9 +21,11 @@ from azure.core.exceptions import AzureError
 
 from part1.extractor import ExtractionError
 from part1.layout import checkbox_summary, layout_rows
-from part1.messages import localize
+from part1.messages import field_label, localize
 from part1.pipeline import ExtractionPipeline, PipelineResult, UnsupportedFileError
+from part1.schema import leaf_paths
 from shared.azure_clients import Deployments, make_document_intelligence_client, make_openai_client
+from shared.bidi import bdi, chip, iso_html, iso_text
 from shared.config import REPO_ROOT, get_settings
 from shared.logging import log_event, setup_logging
 from shared.ui import CSS, HEAD, LANG_CHOICES, SET_DIRECTION_JS, THEME, badge, direction, esc, header_html
@@ -38,7 +40,9 @@ TEXT: dict[str, dict[str, Any]] = {
                     "הטופס יכול להיות ממולא בעברית או באנגלית.",
         "badges": ("Document Intelligence", "GPT-4o", "אימות אוטומטי"),
         "file": "טופס (PDF / JPG / PNG)", "model": "מודל חילוץ", "run": "חילוץ שדות", "samples": "טפסים לדוגמה",
-        "json": "JSON שחולץ", "download": "הורדת JSON", "report": "דוח אימות",
+        "json": "ה-JSON שחולץ", "download": "הורדת JSON", "report": "דוח אימות",
+        "fields_tab": "שדות", "json_tab": "JSON", "col_field": "שדה", "col_value": "ערך",
+        "fields_empty": "השדות שחולצו יופיעו כאן לאחר החילוץ.",
         "ocr": "פרטי OCR (מה שהמודל ראה)", "layout": "שורות פריסה + התאמת תיבות סימון", "markdown": "Markdown של DI",
         "empty_report": "העלו טופס ולחצו על \"חילוץ שדות\" כדי לראות את דוח האימות.",
         "status": {"ok": "תקין", "needs review": "דורש בדיקה", "errors": "שגיאות", "not form 283": "לא טופס 283"},
@@ -67,6 +71,8 @@ TEXT: dict[str, dict[str, Any]] = {
         "badges": ("Document Intelligence", "GPT-4o", "Automatic validation"),
         "file": "Form (PDF / JPG / PNG)", "model": "Extraction model", "run": "Extract fields",
         "samples": "Sample forms", "json": "Extracted JSON", "download": "Download JSON", "report": "Validation report",
+        "fields_tab": "Fields", "json_tab": "JSON", "col_field": "Field", "col_value": "Value",
+        "fields_empty": "Extracted fields appear here after extraction.",
         "ocr": "OCR details (what the model saw)", "layout": "Layout rows + checkbox pairing",
         "markdown": "Document Intelligence markdown",
         "empty_report": "Upload a form and press \"Extract fields\" to see the validation report.",
@@ -119,26 +125,27 @@ def _deployment(choice: str) -> str:
 
 
 def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None, lang: str) -> str:
+    """Validation report card. All text goes through the bidi helpers: Latin fragments and values are isolated."""
     t = TEXT[lang]
     if report is None:
-        return f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["report"])}</h3>' \
-               f'<p class="muted">{esc(t["empty_report"])}</p></div>'
+        return (f'<div class="card" dir="{direction(lang)}"><h3>{iso_html(t["report"])}</h3>'
+                f'<p class="muted">{iso_html(t["empty_report"])}</p></div>')
     issues = report["issues"]
     n = {lvl: sum(i["level"] == lvl for i in issues) for lvl in ("error", "warning", "info")}
     status = report["status"]
     form_type = report.get("form_type")
     banner = ""
     if form_type and not form_type["is_form_283"]:
-        banner = (f'<div class="alert-banner" role="alert"><strong>⚠️ {esc(t["not_283_title"])}</strong>'
-                  f'<div>{esc(t["not_283_body"])}</div></div>')
-    head = (f'<div class="badges"><span class="pill {STATUS_PILL[status]}">{esc(t["status"][status])}</span>'
+        banner = (f'<div class="alert-banner" role="alert"><strong>⚠️ {iso_html(t["not_283_title"])}</strong>'
+                  f'<div>{iso_html(t["not_283_body"])}</div></div>')
+    head = (f'<div class="badges"><span class="pill {STATUS_PILL[status]}">{iso_html(t["status"][status])}</span>'
             + badge(t["schema_ok"] if report["schema_valid"] else t["schema_bad"],
                     "badge-clalit" if report["schema_valid"] else "badge-meuhedet")
             + "</div>"
             + '<p class="muted" style="margin:8px 0 14px">'
-            + esc(t["counts"].format(e=n["error"], w=n["warning"], i=n["info"])) + "</p>")
+            + iso_html(t["counts"].format(e=n["error"], w=n["warning"], i=n["info"])) + "</p>")
     bars = "".join(
-        f'<div class="metric-row"><span>{esc(t["metrics"][key])}</span><span>{value:.0f}%</span></div>'
+        f'<div class="metric-row"><span>{iso_html(t["metrics"][key])}</span><span>{bdi(f"{value:.0f}%")}</span></div>'
         f'<div class="progress"><span style="width:{max(0.0, min(100.0, value)):.0f}%"></span></div>'
         for key, value in report["completeness"].items()
     )
@@ -146,27 +153,53 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
     conf_line = ""
     if conf:
         conf_text = t["confidence"].format(min=f"{min(conf):.2f}", mean=f"{sum(conf) / len(conf):.2f}")
-        conf_line = f'<p class="muted">{esc(conf_text)}</p>'
+        conf_line = f'<p class="muted">{iso_html(conf_text)}</p>'
     rows = "".join(
-        f'<li><span class="pill {LEVEL_PILL[i["level"]]}">{esc(t["levels"][i["level"]])}</span>'
-        f'<div><div class="field">{esc(i["field"])}</div><div class="msg">{esc(localize(i, lang))}</div></div></li>'
+        f'<li><span class="pill {LEVEL_PILL[i["level"]]}">{iso_html(t["levels"][i["level"]])}</span>'
+        f'<div><div>{chip(i["field"])}</div><div class="msg">{localize(i, lang)}</div></div></li>'
         for i in issues
-    ) or f'<li class="muted">{esc(t["no_findings"])}</li>'
+    ) or f'<li class="muted">{iso_html(t["no_findings"])}</li>'
     empty = ""
     if report["empty_fields"]:
-        empty = (f'<p class="muted" style="margin-top:10px">{esc(t["empty_fields"])}: '
-                 f'<span class="field">{esc(", ".join(report["empty_fields"]))}</span></p>')
+        empty = (f'<p class="muted" style="margin:12px 0 4px">{iso_html(t["empty_fields"])}</p>'
+                 f'<div class="chips">{"".join(chip(f) for f in report["empty_fields"])}</div>')
     meta = ""
     if metrics:
         cached = " (cache)" if metrics["ocr_cached"] else ""
-        meta = (f'<details class="debug"><summary>{esc(metrics["model_version"])} · {metrics["total_ms"]} ms</summary>'
-                f'<div class="muted">OCR {metrics["ocr_ms"]} ms{cached} · LLM {metrics["llm_ms"]} ms · '
+        meta = (f'<details class="debug" dir="ltr"><summary>{esc(metrics["model_version"])} · {metrics["total_ms"]} ms'
+                f'</summary><div class="muted">OCR {metrics["ocr_ms"]} ms{cached} · LLM {metrics["llm_ms"]} ms · '
                 f'tokens {metrics["prompt_tokens"]}/{metrics["completion_tokens"]} · '
                 f'prompt <code>{esc(metrics["prompt_version"])}</code></div></details>')
-    return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["report"])}</h3>{banner}{head}'
-            f'<h3 style="font-size:0.95rem">{esc(t["completeness"])}</h3>{bars}{conf_line}'
-            f'<h3 style="font-size:0.95rem;margin-top:14px">{esc(t["findings"])}</h3><ul class="findings">{rows}</ul>'
-            f'{empty}{meta}</div>')
+    return (f'<div class="card" dir="{direction(lang)}"><h3>{iso_html(t["report"])}</h3>{banner}{head}'
+            f'<h3 style="font-size:0.95rem">{iso_html(t["completeness"])}</h3>{bars}{conf_line}'
+            f'<h3 style="font-size:0.95rem;margin-top:14px">{iso_html(t["findings"])}</h3>'
+            f'<ul class="findings">{rows}</ul>{empty}{meta}</div>')
+
+
+DATE_BLOCKS = ("dateOfBirth", "dateOfInjury", "formFillingDate", "formReceiptDateAtClinic")
+
+
+def render_fields(form: dict[str, Any] | None, lang: str) -> str:
+    """Readable view of the extracted fields: label + value table in the UI language (RTL in Hebrew)."""
+    t = TEXT[lang]
+    if form is None:
+        return f'<div class="card" dir="{direction(lang)}"><p class="muted">{iso_html(t["fields_empty"])}</p></div>'
+    flat = leaf_paths(form)
+    rows, done = [], set()
+    for path, value in flat.items():
+        block = path.split(".")[0]
+        if block in DATE_BLOCKS:
+            if block in done:
+                continue
+            done.add(block)
+            d = form[block]
+            value = "/".join(p for p in (d["day"], d["month"], d["year"])) if any(d.values()) else ""
+            path = block
+        shown = bdi(value) if value else '<span class="empty">—</span>'
+        rows.append(f'<tr><th scope="row">{iso_html(field_label(path, lang))}</th><td>{shown}</td></tr>')
+    return (f'<div class="card" dir="{direction(lang)}"><table class="fields-table">'
+            f'<thead><tr><th>{iso_html(t["col_field"])}</th><th>{iso_html(t["col_value"])}</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
 
 
 def render_header(lang: str) -> str:
@@ -205,23 +238,28 @@ async def extract(file_path: str | None, model_choice: str, lang: str):
     out_file = Path(tempfile.mkdtemp()) / f"{path.stem}.json"
     out_file.write_text(form_json, encoding="utf-8")
     debug = f"{layout_rows(result.ocr)}\n\nCHECKBOXES\n{checkbox_summary(result.ocr)}"
-    last = {"report": result.validation.to_dict(), "metrics": _metrics(result)}
+    last = {"report": result.validation.to_dict(), "metrics": _metrics(result), "form": result.form.model_dump()}
     return (form_json, str(out_file), render_report(last["report"], last["metrics"], lang), last, debug,
-            result.ocr.markdown)
+            result.ocr.markdown, render_fields(last["form"], lang))
 
 
 def set_language(choice: str, last: dict[str, Any] | None):
     lang = "he" if choice == LANG_CHOICES[0] else "en"
     t = TEXT[lang]
     report = render_report(last["report"] if last else None, last["metrics"] if last else None, lang)
-    return (choice, lang, render_header(lang), report, gr.update(label=t["file"]), gr.update(label=t["model"]),
-            gr.update(value=t["run"]), gr.update(label=t["json"]), gr.update(label=t["download"]),
-            gr.update(label=t["ocr"]), gr.update(label=t["layout"]), gr.update(label=t["markdown"]),
-            gr.update(label=t["samples"]))
+    fields = render_fields(last["form"] if last else None, lang)
+    lbl = lambda key: gr.update(label=iso_text(t[key]))  # noqa: E731 - Gradio labels are plain text: FSI/PDI isolates
+    return (choice, lang, render_header(lang), report, lbl("file"), lbl("model"), gr.update(value=t["run"]),
+            lbl("json"), lbl("download"), lbl("ocr"), lbl("layout"), lbl("markdown"), lbl("samples"),
+            fields, lbl("fields_tab"), lbl("json_tab"))
 
 
 def build_app() -> gr.Blocks:
     t = TEXT["he"]
+
+    def label(key: str) -> str:
+        return iso_text(t[key])  # Gradio labels are plain text: isolate Latin fragments with FSI/PDI
+
     with gr.Blocks(title="Form 283 Extractor") as demo:
         lang_state = gr.State("he")
         last_result = gr.State(None)
@@ -230,30 +268,34 @@ def build_app() -> gr.Blocks:
                             min_width=190, elem_id="lang-toggle")
         header = gr.HTML(render_header("he"))
         with gr.Row(equal_height=False):
-            file_in = gr.File(label=t["file"], file_types=[".pdf", ".jpg", ".jpeg", ".png"], type="filepath",
+            file_in = gr.File(label=label("file"), file_types=[".pdf", ".jpg", ".jpeg", ".png"], type="filepath",
                               scale=2, min_width=260, height=150, elem_id="file-in")
             with gr.Column(scale=1, min_width=240):
-                model_in = gr.Radio(["gpt-4o", "gpt-4o-mini"], value="gpt-4o", label=t["model"])
+                model_in = gr.Radio(["gpt-4o", "gpt-4o-mini"], value="gpt-4o", label=label("model"))
                 run_btn = gr.Button(t["run"], variant="primary", size="lg")
-        examples = gr.Examples([[str(p)] for p in SAMPLES], inputs=[file_in], label=t["samples"])
+        examples = gr.Examples([[str(p)] for p in SAMPLES], inputs=[file_in], label=label("samples"))
         with gr.Row(equal_height=False):
             with gr.Column(scale=1, min_width=340):
-                json_out = gr.Code(label=t["json"], language="json", elem_id="json-out", lines=28)
-                download_out = gr.File(label=t["download"], height=80)
+                with gr.Tabs():
+                    with gr.Tab(label("fields_tab")) as fields_tab:
+                        fields_out = gr.HTML(render_fields(None, "he"))
+                    with gr.Tab(label("json_tab")) as json_tab:
+                        json_out = gr.Code(label=label("json"), language="json", elem_id="json-out", lines=28)
+                        download_out = gr.File(label=label("download"), height=80)
             with gr.Column(scale=1, min_width=340):
                 report_out = gr.HTML(render_report(None, None, "he"))
-        with gr.Accordion(t["ocr"], open=False) as ocr_acc:
-            layout_out = gr.Textbox(label=t["layout"], lines=18, rtl=True)
-            markdown_out = gr.Textbox(label=t["markdown"], lines=18, rtl=True)
+        with gr.Accordion(label("ocr"), open=False, elem_id="ocr-acc") as ocr_acc:
+            layout_out = gr.Textbox(label=label("layout"), lines=18, rtl=True)
+            markdown_out = gr.Textbox(label=label("markdown"), lines=18, rtl=True)
 
         run_btn.click(
             extract, inputs=[file_in, model_in, lang_state],
-            outputs=[json_out, download_out, report_out, last_result, layout_out, markdown_out],
+            outputs=[json_out, download_out, report_out, last_result, layout_out, markdown_out, fields_out],
         )
         lang.change(
             set_language, inputs=[lang, last_result],
             outputs=[lang, lang_state, header, report_out, file_in, model_in, run_btn, json_out, download_out,
-                     ocr_acc, layout_out, markdown_out, examples.dataset],
+                     ocr_acc, layout_out, markdown_out, examples.dataset, fields_out, fields_tab, json_tab],
             js=SET_DIRECTION_JS,
         )
     return demo
