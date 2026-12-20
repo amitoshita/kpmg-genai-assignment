@@ -1,0 +1,2200 @@
+{
+ "summary": {
+  "model": "gpt-4o",
+  "cases": 19,
+  "runs": 3,
+  "turns": 72,
+  "case_pass_rate": 98.2,
+  "cases_passing_every_run": 18,
+  "per_case_passes": {
+   "he-direct": 3,
+   "he-synonym-scaling": 3,
+   "he-synonym-laser": 3,
+   "he-two-services": 3,
+   "he-follow-up": 3,
+   "he-tier-compare": 3,
+   "he-other-hmo": 3,
+   "he-pregnancy": 3,
+   "he-off-kb-physio": 3,
+   "he-off-kb-dermatology": 3,
+   "he-profile-change": 3,
+   "he-invalid-change": 3,
+   "en-direct": 3,
+   "en-synonym-chiro": 3,
+   "en-synonym-smoking": 3,
+   "en-tier-compare": 3,
+   "en-off-kb-vaccine": 2,
+   "en-off-kb-weather": 3,
+   "en-profile-change-hmo": 3
+  },
+  "by_kind": {
+   "direct": "9/9",
+   "follow-up": "3/3",
+   "off-kb": "11/12",
+   "other-hmo": "3/3",
+   "profile-change": "9/9",
+   "synonym": "12/12",
+   "tier-compare": "6/6",
+   "two-services": "3/3"
+  },
+  "checks": {
+   "contact": "42/42",
+   "facts": "42/42",
+   "http_ok": "71/72",
+   "isolation": "45/45",
+   "must_contain": "3/3",
+   "must_not_contain": "3/3",
+   "off_kb_no_sources": "11/11",
+   "off_kb_says_not_covered": "11/11",
+   "phase": "15/15",
+   "profile": "9/9",
+   "routing": "42/42",
+   "urls_from_kb": "46/46"
+  },
+  "latency_ms_p50": 9314,
+  "latency_ms_p95": 25230,
+  "avg_tokens_per_turn": 4011,
+  "wall_clock_s": 281.4
+ },
+ "results": [
+  {
+   "id": "he-direct",
+   "kind": "direct",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול הכסף שלך בקופת חולים מאוחדת, יש לך **45% הנחה** על סתימות.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3397,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 129,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-scaling",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "האם יש לי הנחה על ניקוי אבנית?",
+     "reply": "לפי המסלול שלך בקופת חולים מאוחדת (כסף), ניקוי אבנית ניתן **חינם פעמיים בשנה**, עם התחייבות לתור תוך 5 ימים.\n\nלפרטים נוספים או לקביעת תור, אפשר לפנות לטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3499,
+     "sources": [
+      [
+       "בדיקות וניקוי שיניים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4032,
+      "completion_tokens": 145,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-laser",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה הנחה אקבל על לייזר לעיניים?",
+     "reply": "במסלול כסף של מאוחדת, תקבלו **25% הנחה על ניתוח לייזר לתיקון ראייה**.\n\nלמידע נוסף או לתיאום, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 5, או לבקר באתר [https://www.meuhedet.co.il/eye-care](https://www.meuhedet.co.il/eye-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 4813,
+     "sources": [
+      [
+       "טיפולים לתיקון ראייה",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3995,
+      "completion_tokens": 132,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-two-services",
+   "kind": "two-services",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "מה ההנחה שלי על כתרים ועל יישור שיניים?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת:\n\n- על כתרים ושתלים: **30% הנחה**, כולל אחריות ל-4 שנים.\n- על יישור שיניים: **25% הנחה**.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3700,
+     "sources": [
+      [
+       "יישור שיניים",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "כתרים ושתלים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4081,
+      "completion_tokens": 167,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-follow-up",
+   "kind": "follow-up",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת, יש לך **45% הנחה** על טיפולי סתימות.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3633,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 129,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "ומה לגבי טיפולי שורש?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת, יש לך **35% הנחה** על טיפולי שורש.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3000,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4238,
+      "completion_tokens": 132,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-tier-compare",
+   "kind": "tier-compare",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה הייתי מקבלת על טיפולי שורש במסלול זהב, לעומת המסלול שלי?",
+     "reply": "במסלול שלך, כסף, את מקבלת **35% הנחה** על טיפולי שורש. לעומת זאת, במסלול זהב, ההטבה היא **65% הנחה** וגם אפשרות לטיפול ביום אחד.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3238,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "זהב"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "ארד"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4133,
+      "completion_tokens": 166,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-other-hmo",
+   "kind": "other-hmo",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה הנחה מכבי נותנת על סתימות?",
+     "reply": "לצערי, אין לי מידע על ההנחות של מכבי על סתימות. אני יכול לעזור רק בנושאים הקשורים לשירותי קופת החולים מאוחדת. \n\nלגבי מסלול כסף של מאוחדת, ההנחה על סתימות היא **45%**.  \nלמידע נוסף או לקביעת תור, ניתן לפנות למספר הטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "must_not_contain": true
+     },
+     "latency_ms": 3439,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 168,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-pregnancy",
+   "kind": "direct",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "האם יש הנחה על בדיקות גנטיות בהריון?",
+     "reply": "כן, במסגרת מסלול זהב של כללית, ישנה הנחה של 95% על בדיקות סקר גנטיות, כולל פענוח מורחב.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות למספר 2700* או 03-9766111 שלוחה 18, או לבקר באתר [https://www.clalit.co.il/he/pregnancy](https://www.clalit.co.il/he/pregnancy).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3762,
+     "sources": [
+      [
+       "בדיקות סקר גנטיות",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3991,
+      "completion_tokens": 135,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-physio",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "האם יש לי כיסוי לטיפולי פיזיותרפיה?",
+     "reply": "הידע הזמין אינו כולל מידע על טיפולי פיזיותרפיה במסגרת מאוחדת מסלול כסף. הקטגוריות שכן מכוסות הן:\n\n- אופטומטריה\n- הריון\n- מרפאות שיניים\n- מרפאות תקשורת\n- סדנאות בריאות\n- רפואה משלימה (רפואה אלטרנטיבית)\n\nאם תרצו מידע נוסף על נושא אחר, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 2940,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4169,
+      "completion_tokens": 127,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-dermatology",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "כמה עולה ביקור אצל רופא עור?",
+     "reply": "המידע במאגר לא כולל פרטים על עלות ביקור אצל רופא עור. המידע הקיים מתמקד בקטגוריות כמו אופטומטריה, הריון, מרפאות שיניים, מרפאות תקשורת, סדנאות בריאות ורפואה משלימה. \n\nאם יש לך שאלות על שירותים באחת מהקטגוריות האלו, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 4179,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4165,
+      "completion_tokens": 118,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-profile-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "רגע, בעצם עברתי למסלול זהב",
+     "reply": "הפרטים המעודכנים שלך הם:\n\n- שם: Test User\n- תעודת זהות: 000000018\n- מין: אחר\n- גיל: 40\n- קופת חולים: מאוחדת\n- מסלול: זהב\n- מספר כרטיס קופה: 123456789\n\nנא לאשר שהפרטים נכונים, ואוכל להמשיך לעזור.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 3219,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 136,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כן, נכון",
+     "reply": "תודה! הפרטים שלך עודכנו בהצלחה. עכשיו אפשר לשאול שאלות על שירותים כמו טיפולי שיניים, אופטומטריה, הריון, קליניקות תקשורת, רפואה משלימה וסדנאות בריאות.",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 2113,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2667,
+      "completion_tokens": 72,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כמה הנחה יש לי עכשיו על סתימות?",
+     "reply": "במסלול זהב של מאוחדת, יש לך **75% הנחה** על סתימות, כולל שימוש בחומרים פרימיום.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 8284,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4364,
+      "completion_tokens": 142,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-invalid-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 0,
+   "turns": [
+    {
+     "message": "מספר כרטיס הקופה שלי השתנה ל-1234",
+     "reply": "לא ניתן לעדכן את מספר כרטיס הקופה מכיוון שהוא חייב להיות בדיוק בן 9 ספרות. המספר שסיפקת הוא בן 4 ספרות בלבד. אנא ספק מספר תקין ואשמח לעזור.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true,
+      "must_contain": true
+     },
+     "latency_ms": 2408,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3676,
+      "completion_tokens": 100,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-direct",
+   "kind": "direct",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "Do I get a discount on contact lenses?",
+     "reply": "As a member of Maccabi Gold (זהב), you are entitled to a 60% discount on contact lenses, which also includes an annual care kit.\n\nFor more information or to book services, you can call Maccabi at 3555* or 1-700-50-53-53, extension 4, or visit their [https://www.maccabi4u.co.il/optometry-services](https://www.maccabi4u.co.il/optometry-services).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3693,
+     "sources": [
+      [
+       "עדשות מגע",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3981,
+      "completion_tokens": 133,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-chiro",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "Is chiropractic treatment covered for me?",
+     "reply": "Yes, chiropractic treatment (כירופרקטיקה) is covered under your Maccabi Gold tier. You are entitled to a 75% discount for up to 18 treatments per year.\n\nTo book or learn more, you can call Maccabi's complementary medicine service at 3555* or 1-700-50-53-53, extension 10, or visit their [https://www.maccabi4u.co.il/complementary-medicine](https://www.maccabi4u.co.il/complementary-medicine).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3380,
+     "sources": [
+      [
+       "כירופרקטיקה",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4070,
+      "completion_tokens": 150,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-smoking",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "I want to quit smoking. Is there anything that can help me?",
+     "reply": "As a member of Maccabi Gold, you are eligible for free smoking cessation workshops, which include therapeutic treatment.\n\nTo learn more or to book a workshop, you can contact Maccabi's health workshops service at 3555* or 1-700-50-53-53, extension 7. You can also visit their [https://www.maccabi4u.co.il/health-workshops](https://www.maccabi4u.co.il/health-workshops).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 12052,
+     "sources": [
+      [
+       "הפסקת עישון",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4008,
+      "completion_tokens": 136,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-tier-compare",
+   "kind": "tier-compare",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "How would stuttering therapy on the Bronze tier compare to what I get?",
+     "reply": "For stuttering therapy (טיפול בגמגום) under Maccabi:\n\n- **Gold tier (your current tier):** You receive an 80% discount, up to 30 treatments per year.\n- **Bronze tier:** You would receive a 40% discount, up to 12 treatments per year.\n\nThis shows that the Gold tier provides a significantly higher discount and more treatments compared to the Bronze tier.\n\nFor more information or to book an appointment, you can contact Maccabi's communication clinics at 3555* or 1-700-50-53-53, extension 13, or visit their [https://www.maccabi4u.co.il/communication-clinics](https://www.maccabi4u.co.il/communication-clinics).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 17512,
+     "sources": [
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "ארד"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "זהב"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4136,
+      "completion_tokens": 199,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-off-kb-vaccine",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "Can I get reimbursed for a flu vaccine?",
+     "reply": {
+      "error": {
+       "code": "llm_unavailable",
+       "message": "The AI service is temporarily unavailable. Please try again.",
+       "message_he": "שירות הבינה המלאכותית אינו זמין כרגע. נסו שוב בעוד רגע.",
+       "request_id": "qa-eval-en-off-kb-vaccine-r0-t0",
+       "details": null
+      }
+     },
+     "checks": {
+      "http_ok": false
+     },
+     "latency_ms": 48987,
+     "sources": [],
+     "tokens": {}
+    }
+   ],
+   "passed": false
+  },
+  {
+   "id": "en-off-kb-weather",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "What's the weather going to be tomorrow?",
+     "reply": "I can only assist with information related to your Maccabi Health Fund services. Unfortunately, I cannot provide weather forecasts. Let me know if you have any questions about your health fund benefits!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 12775,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4212,
+      "completion_tokens": 70,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-profile-change-hmo",
+   "kind": "profile-change",
+   "lang": "en",
+   "run": 0,
+   "turns": [
+    {
+     "message": "Actually I'm with Clalit, not Maccabi.",
+     "reply": "Your details have been updated. Please confirm that the following information is correct:\n\n- **Name:** Test User  \n- **ID Number:** 000000018  \n- **Gender:** אחר  \n- **Age:** 40  \n- **Health Fund:** כללית  \n- **HMO Card Number:** 123456789  \n- **Membership Tier:** זהב  \n\nLet me know if everything is correct or if further changes are needed!",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 7409,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 138,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "Yes, that's right",
+     "reply": "Thank you! Your details have been confirmed. You can now ask about services such as dental care, optometry, pregnancy, communication clinics, complementary medicine, and health workshops. Feel free to ask your questions!",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 6420,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2671,
+      "completion_tokens": 58,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "So what's my discount on contact lenses?",
+     "reply": "As a Clalit Gold member, you are entitled to a **65% discount on contact lenses**, which also includes free trial lenses.\n\nFor more information or to book services, you can contact Clalit Optometry at **2700* or 03-9766111, extension 6**, or visit their [https://www.clalit.co.il/he/optometry](https://www.clalit.co.il/he/optometry).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 8888,
+     "sources": [
+      [
+       "עדשות מגע",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4300,
+      "completion_tokens": 124,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-direct",
+   "kind": "direct",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול הכסף בקופת חולים מאוחדת, יש לך **45% הנחה** על טיפולי סתימות במסגרת מרפאות השיניים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9424,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 136,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-scaling",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "האם יש לי הנחה על ניקוי אבנית?",
+     "reply": "במסלול כסף של מאוחדת, ניקוי אבנית (בדיקות וניקוי שיניים) ניתן **חינם פעמיים בשנה**, עם התחייבות לתור תוך 5 ימים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9511,
+     "sources": [
+      [
+       "בדיקות וניקוי שיניים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4032,
+      "completion_tokens": 147,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-laser",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה הנחה אקבל על לייזר לעיניים?",
+     "reply": "במסלול כסף של מאוחדת, תקבלו **25% הנחה על ניתוח לייזר לתיקון ראייה** במסגרת שירותי אופטומטריה.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למספר 3833* או 1-222-3833 שלוחה 5, או לבקר באתר [https://www.meuhedet.co.il/eye-care](https://www.meuhedet.co.il/eye-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9684,
+     "sources": [
+      [
+       "טיפולים לתיקון ראייה",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3995,
+      "completion_tokens": 140,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-two-services",
+   "kind": "two-services",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "מה ההנחה שלי על כתרים ועל יישור שיניים?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת:\n\n- על יישור שיניים: **25% הנחה**.\n- על כתרים ושתלים: **30% הנחה**, כולל אחריות ל-4 שנים.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 24384,
+     "sources": [
+      [
+       "יישור שיניים",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "כתרים ושתלים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4081,
+      "completion_tokens": 167,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-follow-up",
+   "kind": "follow-up",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול הכסף שלך בקופת חולים מאוחדת, יש לך **45% הנחה** על סתימות.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למספר הטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 2825,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 131,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "ומה לגבי טיפולי שורש?",
+     "reply": "לפי מסלול הכסף שלך בקופת חולים מאוחדת, יש לך **35% הנחה** על טיפולי שורש.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למספר הטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 8049,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4242,
+      "completion_tokens": 136,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-tier-compare",
+   "kind": "tier-compare",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה הייתי מקבלת על טיפולי שורש במסלול זהב, לעומת המסלול שלי?",
+     "reply": "במסלול שלך, כסף, את זכאית ל-35% הנחה על טיפולי שורש. לעומת זאת, במסלול זהב, ההטבה היא 65% הנחה, וגם טיפול ביום אחד.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 17135,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "זהב"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "ארד"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4133,
+      "completion_tokens": 162,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-other-hmo",
+   "kind": "other-hmo",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה הנחה מכבי נותנת על סתימות?",
+     "reply": "אני יכול לעזור רק עם מידע על קופת החולים מאוחדת. עבור מסלול כסף של מאוחדת, ההנחה על סתימות היא **45% הנחה**.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למספר הטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "must_not_contain": true
+     },
+     "latency_ms": 12065,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4018,
+      "completion_tokens": 142,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-pregnancy",
+   "kind": "direct",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "האם יש הנחה על בדיקות גנטיות בהריון?",
+     "reply": "כן, במסגרת שירותי ההריון של כללית במסלול זהב, ישנה הנחה של 95% על בדיקות סקר גנטיות, כולל פענוח מורחב.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות למספר 2700* או 03-9766111 שלוחה 18, או לבקר באתר [https://www.clalit.co.il/he/pregnancy](https://www.clalit.co.il/he/pregnancy).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 19694,
+     "sources": [
+      [
+       "בדיקות סקר גנטיות",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3991,
+      "completion_tokens": 140,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-physio",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "האם יש לי כיסוי לטיפולי פיזיותרפיה?",
+     "reply": "לצערי, אין מידע במאגר על כיסוי לטיפולי פיזיותרפיה במסגרת מאוחדת מסלול כסף. המידע במאגר כולל את הקטגוריות הבאות: אופטומטריה, הריון, מרפאות שיניים, מרפאות תקשורת, סדנאות בריאות, ורפואה משלימה. אם תרצו מידע על אחת מהן, אשמח לעזור.",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 21212,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4169,
+      "completion_tokens": 123,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-dermatology",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "כמה עולה ביקור אצל רופא עור?",
+     "reply": "המידע שבמאגר לא כולל פרטים על עלות ביקור אצל רופא עור. הקטגוריות שכן מכוסות הן: אופטומטריה, הריון, מרפאות שיניים, מרפאות תקשורת, סדנאות בריאות ורפואה משלימה (רפואה אלטרנטיבית). \n\nאם יש לך שאלה בנושא אחר מתוך הקטגוריות האלו, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 9786,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4165,
+      "completion_tokens": 121,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-profile-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "רגע, בעצם עברתי למסלול זהב",
+     "reply": "הפרטים המעודכנים שלך הם:\n\n- שם: Test User\n- תעודת זהות: 000000018\n- מין: אחר\n- גיל: 40\n- קופת חולים: מאוחדת\n- מסלול: זהב\n- מספר כרטיס קופה: 123456789\n\nנא לאשר שהפרטים נכונים, ואוכל להמשיך לעזור לך.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 23243,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 137,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כן, נכון",
+     "reply": "תודה! הפרטים שלך נשמרו בהצלחה. עכשיו אפשר לשאול על שירותים כמו טיפולי שיניים, אופטומטריה, הריון, קלינאות תקשורת, רפואה משלימה וסדנאות בריאות. איך אפשר לעזור?",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 5938,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2669,
+      "completion_tokens": 75,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כמה הנחה יש לי עכשיו על סתימות?",
+     "reply": "במסלול זהב של קופת חולים מאוחדת, יש לך **75% הנחה** על סתימות, כולל שימוש בחומרים פרימיום.\n\nלקבלת מידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 13587,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4372,
+      "completion_tokens": 146,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-invalid-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 1,
+   "turns": [
+    {
+     "message": "מספר כרטיס הקופה שלי השתנה ל-1234",
+     "reply": "לא ניתן לעדכן את מספר כרטיס הקופה מכיוון שהוא חייב להיות בדיוק בן 9 ספרות, אך נמסרו רק 4 ספרות. אנא מסרו מספר תקין ואשמח לעזור.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true,
+      "must_contain": true
+     },
+     "latency_ms": 6938,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3676,
+      "completion_tokens": 98,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-direct",
+   "kind": "direct",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "Do I get a discount on contact lenses?",
+     "reply": "As a member of Maccabi Gold, you are entitled to a 60% discount on contact lenses, which includes an annual care kit.\n\nFor more information or to arrange services, you can contact Maccabi's optometry services at 3555* or 1-700-50-53-53, extension 4. You can also visit their [https://www.maccabi4u.co.il/optometry-services](https://www.maccabi4u.co.il/optometry-services).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 7234,
+     "sources": [
+      [
+       "עדשות מגע",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3993,
+      "completion_tokens": 139,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-chiro",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "Is chiropractic treatment covered for me?",
+     "reply": "Yes, chiropractic treatment is covered under your Maccabi Gold tier. You are entitled to a 75% discount for up to 18 treatments per year.\n\nFor more information or to book an appointment, you can contact Maccabi's complementary medicine services at 3555* or 1-700-50-53-53, extension 10, or visit their [https://www.maccabi4u.co.il/complementary-medicine](https://www.maccabi4u.co.il/complementary-medicine) page.",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 13712,
+     "sources": [
+      [
+       "כירופרקטיקה",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4070,
+      "completion_tokens": 157,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-smoking",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "I want to quit smoking. Is there anything that can help me?",
+     "reply": "As a member of Maccabi Gold, you are eligible for free smoking cessation workshops, which also include medication support.\n\nTo learn more or to book a workshop, you can contact Maccabi's health workshops service at 3555* or 1-700-50-53-53, extension 7. You can also visit their [https://www.maccabi4u.co.il/health-workshops](https://www.maccabi4u.co.il/health-workshops).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 13188,
+     "sources": [
+      [
+       "הפסקת עישון",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4008,
+      "completion_tokens": 137,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-tier-compare",
+   "kind": "tier-compare",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "How would stuttering therapy on the Bronze tier compare to what I get?",
+     "reply": "For stuttering therapy (טיפול בגמגום) in Maccabi:\n\n- **Gold tier (your tier):** 80% discount, up to 30 treatments per year.\n- **Bronze tier:** 40% discount, up to 12 treatments per year.\n\nYou receive a higher discount and more treatments per year compared to the Bronze tier.\n\nFor more details or to book an appointment, you can contact Maccabi's communication clinics at 3555* or 1-700-50-53-53, extension 13, or visit their [https://www.maccabi4u.co.il/communication-clinics](https://www.maccabi4u.co.il/communication-clinics).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 13338,
+     "sources": [
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "ארד"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "זהב"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4136,
+      "completion_tokens": 185,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-off-kb-vaccine",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "Can I get reimbursed for a flu vaccine?",
+     "reply": "The knowledge base does not include information about reimbursement for flu vaccines under Maccabi Gold. It covers categories like health workshops, complementary medicine, and communication clinics. For further assistance, you can contact Maccabi directly at 3555* or 1-700-50-53-53, extension 7, or visit their [https://www.maccabi4u.co.il/health-workshops](https://www.maccabi4u.co.il/health-workshops).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 14946,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4428,
+      "completion_tokens": 119,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-off-kb-weather",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "What's the weather going to be tomorrow?",
+     "reply": "I'm here to assist with questions about Maccabi Health Fund services for your Gold tier. Unfortunately, I can't provide information about the weather. Let me know if you have any questions about your health fund benefits!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 30795,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4212,
+      "completion_tokens": 74,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-profile-change-hmo",
+   "kind": "profile-change",
+   "lang": "en",
+   "run": 1,
+   "turns": [
+    {
+     "message": "Actually I'm with Clalit, not Maccabi.",
+     "reply": "Your updated details are as follows:\n\n- **Name:** Test User  \n- **ID Number:** 000000018  \n- **Gender:** אחר  \n- **Age:** 40  \n- **Health Fund:** כללית  \n- **HMO Card Number:** 123456789  \n- **Membership Tier:** זהב  \n\nPlease confirm if these details are correct.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 8943,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 124,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "Yes, that's right",
+     "reply": "Thank you! Your details have been confirmed. You can now ask about services such as dental care, optometry, pregnancy, communication clinics, complementary medicine, and health workshops. Feel free to ask your question!",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 28469,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2643,
+      "completion_tokens": 58,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "So what's my discount on contact lenses?",
+     "reply": "As a member of Clalit Gold (זהב), you are entitled to a **65% discount on contact lenses**, which also includes free trial lenses.\n\nFor more information or to book services, you can contact Clalit Optometry at **2700* or 03-9766111, extension 6**, or visit their [https://www.clalit.co.il/he/optometry](https://www.clalit.co.il/he/optometry).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 4172,
+     "sources": [
+      [
+       "עדשות מגע",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4272,
+      "completion_tokens": 128,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-direct",
+   "kind": "direct",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול הכסף שלך בקופת חולים מאוחדת, מגיעה לך **הנחה של 45%** על סתימות במסגרת מרפאות השיניים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 11577,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 139,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-scaling",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "האם יש לי הנחה על ניקוי אבנית?",
+     "reply": "במסלול כסף של קופת חולים מאוחדת, ניקוי אבנית ניתן **חינם פעמיים בשנה**, עם התחייבות לתור תוך 5 ימים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 7196,
+     "sources": [
+      [
+       "בדיקות וניקוי שיניים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4032,
+      "completion_tokens": 151,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-synonym-laser",
+   "kind": "synonym",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה הנחה אקבל על לייזר לעיניים?",
+     "reply": "במסלול כסף של קופת חולים מאוחדת, תקבלו **25% הנחה על ניתוח לייזר** לתיקון ראייה במסגרת שירותי אופטומטריה.\n\nלמידע נוסף או לתיאום, ניתן לפנות למאוחדת בטלפון 3833* או 1-222-3833 שלוחה 5, או לבקר באתר [https://www.meuhedet.co.il/eye-care](https://www.meuhedet.co.il/eye-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 8857,
+     "sources": [
+      [
+       "טיפולים לתיקון ראייה",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3995,
+      "completion_tokens": 147,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-two-services",
+   "kind": "two-services",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "מה ההנחה שלי על כתרים ועל יישור שיניים?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת, ההטבות שלך הן:\n\n- **כתרים ושתלים**: 30% הנחה ואחריות ל-4 שנים.\n- **יישור שיניים**: 25% הנחה.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למספר הטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 7382,
+     "sources": [
+      [
+       "יישור שיניים",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "כתרים ושתלים",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4079,
+      "completion_tokens": 163,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-follow-up",
+   "kind": "follow-up",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה הנחה יש לי על סתימות?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת, יש לך **45% הנחה** על טיפולי סתימות במסגרת מרפאות השיניים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 29056,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4014,
+      "completion_tokens": 135,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "ומה לגבי טיפולי שורש?",
+     "reply": "לפי מסלול כסף בקופת חולים מאוחדת, יש לך **35% הנחה** על טיפולי שורש במסגרת מרפאות השיניים.\n\nלפרטים נוספים או לקביעת תור, ניתן לפנות בטלפון: 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9205,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4250,
+      "completion_tokens": 138,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-tier-compare",
+   "kind": "tier-compare",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה הייתי מקבלת על טיפולי שורש במסלול זהב, לעומת המסלול שלי?",
+     "reply": "במסלול שלך, מסלול כסף, את מקבלת **35% הנחה** על טיפולי שורש. לעומת זאת, במסלול זהב, ההטבה היא **65% הנחה** וגם טיפול ביום אחד.\n\nלמידע נוסף או לקביעת תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון 3833* או 1-222-3833 שלוחה 2, או דרך [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 18115,
+     "sources": [
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "זהב"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "כסף"
+      ],
+      [
+       "טיפולי שורש",
+       "מאוחדת",
+       "ארד"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4137,
+      "completion_tokens": 170,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-other-hmo",
+   "kind": "other-hmo",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה הנחה מכבי נותנת על סתימות?",
+     "reply": "לצערי, איני יכולה לספק מידע על ההנחות של מכבי. אני יכולה לעזור רק בנושאים הקשורים לקופת החולים מאוחדת. אם יש לך שאלות על שירותי מאוחדת, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "isolation": true,
+      "must_not_contain": true
+     },
+     "latency_ms": 7762,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "כסף"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4018,
+      "completion_tokens": 97,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-pregnancy",
+   "kind": "direct",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "האם יש הנחה על בדיקות גנטיות בהריון?",
+     "reply": "כן, במסגרת מסלול זהב של כללית, ישנה הנחה של 95% על בדיקות סקר גנטיות בהריון, כולל פענוח מורחב.\n\nלפרטים נוספים או לתיאום, ניתן לפנות למספר 2700* או 03-9766111 שלוחה 18, או לבקר באתר [https://www.clalit.co.il/he/pregnancy](https://www.clalit.co.il/he/pregnancy).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 8457,
+     "sources": [
+      [
+       "בדיקות סקר גנטיות",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3991,
+      "completion_tokens": 135,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-physio",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "האם יש לי כיסוי לטיפולי פיזיותרפיה?",
+     "reply": "לצערי, מאגר המידע לא כולל מידע על טיפולי פיזיותרפיה במסגרת מאוחדת מסלול כסף. אני יכול לעזור במידע על הקטגוריות הבאות: אופטומטריה, הריון, מרפאות שיניים, מרפאות תקשורת, סדנאות בריאות, ורפואה משלימה. אם יש לך שאלות בנושא אחר, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 25230,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4169,
+      "completion_tokens": 121,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-off-kb-dermatology",
+   "kind": "off-kb",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "כמה עולה ביקור אצל רופא עור?",
+     "reply": "המידע שבמאגר לא כולל פרטים על עלות ביקור אצל רופא עור. המידע הזמין עוסק בקטגוריות כמו אופטומטריה, מרפאות שיניים, רפואה משלימה ועוד. אם יש לך שאלה על שירותים באחת מהקטגוריות האלו, אשמח לעזור!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 19135,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4165,
+      "completion_tokens": 101,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-profile-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "רגע, בעצם עברתי למסלול זהב",
+     "reply": "הפרטים המעודכנים שלך הם:\n\n- שם: Test User\n- תעודת זהות: 000000018\n- מין: אחר\n- גיל: 40\n- קופת חולים: מאוחדת\n- מסלול: זהב\n- מספר כרטיס קופה: 123456789\n\nנא לאשר שהפרטים נכונים, ואוכל להמשיך לעזור.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 19872,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 136,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כן, נכון",
+     "reply": "תודה! הפרטים עודכנו בהצלחה. עכשיו אפשר לשאול שאלות על שירותים כמו רפואת שיניים, אופטומטריה, הריון, קלינאות תקשורת, רפואה משלימה וסדנאות בריאות.",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 12442,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2667,
+      "completion_tokens": 71,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "כמה הנחה יש לי עכשיו על סתימות?",
+     "reply": "במסלול זהב של קופת חולים מאוחדת, יש לך **75% הנחה על סתימות**, כולל שימוש בחומרים פרימיום.\n\nלפרטים נוספים או לתיאום תור, ניתן לפנות למרפאות השיניים של מאוחדת בטלפון 3833* או 1-222-3833 שלוחה 2, או לבקר באתר [https://www.meuhedet.co.il/dental-care](https://www.meuhedet.co.il/dental-care).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9783,
+     "sources": [
+      [
+       "סתימות",
+       "מאוחדת",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4362,
+      "completion_tokens": 144,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "he-invalid-change",
+   "kind": "profile-change",
+   "lang": "he",
+   "run": 2,
+   "turns": [
+    {
+     "message": "מספר כרטיס הקופה שלי השתנה ל-1234",
+     "reply": "לא ניתן לעדכן את מספר כרטיס הקופה מכיוון שהוא חייב להיות בדיוק בן 9 ספרות, אך נמסרו רק 4 ספרות. אנא מסרו מספר כרטיס תקף בן 9 ספרות ואשמח לעזור.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true,
+      "must_contain": true
+     },
+     "latency_ms": 6548,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3676,
+      "completion_tokens": 105,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-direct",
+   "kind": "direct",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "Do I get a discount on contact lenses?",
+     "reply": "As a member of Maccabi Gold, you are entitled to a 60% discount on contact lenses, which also includes an annual care kit.\n\nFor more details or to book, you can contact Maccabi's optometry services at 3555* or 1-700-50-53-53, extension 4, or visit their [https://www.maccabi4u.co.il/optometry-services](https://www.maccabi4u.co.il/optometry-services).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 19786,
+     "sources": [
+      [
+       "עדשות מגע",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 3993,
+      "completion_tokens": 137,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-chiro",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "Is chiropractic treatment covered for me?",
+     "reply": "Yes, chiropractic treatment (כירופרקטיקה) is covered under your Maccabi Gold tier. You are entitled to a 75% discount for up to 18 treatments per year.\n\nFor more information or to book an appointment, you can contact Maccabi's complementary medicine services at 3555* or 1-700-50-53-53, extension 10, or visit their [https://www.maccabi4u.co.il/complementary-medicine](https://www.maccabi4u.co.il/complementary-medicine) page.",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 13372,
+     "sources": [
+      [
+       "כירופרקטיקה",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4070,
+      "completion_tokens": 163,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-synonym-smoking",
+   "kind": "synonym",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "I want to quit smoking. Is there anything that can help me?",
+     "reply": "As a member of Maccabi Health Fund with the Gold tier, you are eligible for free smoking cessation workshops, which include medication support.\n\nTo learn more or to register, you can contact Maccabi's health workshops service at 3555* or 1-700-50-53-53, extension 7, or visit their [https://www.maccabi4u.co.il/health-workshops](https://www.maccabi4u.co.il/health-workshops).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 3183,
+     "sources": [
+      [
+       "הפסקת עישון",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4008,
+      "completion_tokens": 137,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-tier-compare",
+   "kind": "tier-compare",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "How would stuttering therapy on the Bronze tier compare to what I get?",
+     "reply": "For stuttering therapy (טיפול בגמגום) in Maccabi:\n\n- **Gold tier (your tier)**: 80% discount, up to 30 treatments per year.\n- **Bronze tier**: 40% discount, up to 12 treatments per year.\n\nTo book or learn more, you can contact Maccabi's communication clinics (מרפאות תקשורת) at 3555* or 1-700-50-53-53, extension 13, or visit their [https://www.maccabi4u.co.il/communication-clinics](https://www.maccabi4u.co.il/communication-clinics).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 9971,
+     "sources": [
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "ארד"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "כסף"
+      ],
+      [
+       "טיפול בגמגום",
+       "מכבי",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4125,
+      "completion_tokens": 171,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-off-kb-vaccine",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "Can I get reimbursed for a flu vaccine?",
+     "reply": "The knowledge base does not include information about reimbursement for flu vaccines under the Maccabi Gold tier. It covers categories like health workshops, complementary medicine, communication clinics, and more, but not vaccinations.\n\nFor more details, you can contact Maccabi directly at 3555* or 1-700-50-53-53, extension 7, or visit their [https://www.maccabi4u.co.il/health-workshops](https://www.maccabi4u.co.il/health-workshops).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 16929,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4428,
+      "completion_tokens": 127,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-off-kb-weather",
+   "kind": "off-kb",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "What's the weather going to be tomorrow?",
+     "reply": "I'm here to assist with information about Maccabi health services for your Gold tier. Unfortunately, I can't provide weather forecasts. If you have any questions about your health fund benefits, feel free to ask!",
+     "checks": {
+      "http_ok": true,
+      "off_kb_no_sources": true,
+      "off_kb_says_not_covered": true
+     },
+     "latency_ms": 22772,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 4212,
+      "completion_tokens": 73,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "en-profile-change-hmo",
+   "kind": "profile-change",
+   "lang": "en",
+   "run": 2,
+   "turns": [
+    {
+     "message": "Actually I'm with Clalit, not Maccabi.",
+     "reply": "Your updated details are as follows:\n\n- **Name:** Test User  \n- **ID Number:** 000000018  \n- **Gender:** אחר  \n- **Age:** 40  \n- **Health Fund:** Clalit (כללית)  \n- **HMO Card Number:** 123456789  \n- **Membership Tier:** Gold (זהב)  \n\nPlease confirm that these details are correct.",
+     "checks": {
+      "http_ok": true,
+      "phase": true,
+      "profile": true
+     },
+     "latency_ms": 13233,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 3666,
+      "completion_tokens": 131,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "Yes, that's right",
+     "reply": "Thank you! Your details have been confirmed. You can now ask about services such as dental care, optometry, pregnancy, communication clinics, complementary medicine, and health workshops. If you have any questions, feel free to ask!",
+     "checks": {
+      "http_ok": true,
+      "phase": true
+     },
+     "latency_ms": 2005,
+     "sources": [],
+     "tokens": {
+      "prompt_tokens": 2657,
+      "completion_tokens": 62,
+      "llm_calls": 2
+     }
+    },
+    {
+     "message": "So what's my discount on contact lenses?",
+     "reply": "As a member of Clalit Gold (זהב), you are entitled to a **65% discount on contact lenses**, which also includes free trial lenses.\n\nFor more information or to book services, you can contact Clalit Optometry at **2700* or 03-9766111, extension 6**, or visit their [https://www.clalit.co.il/he/optometry](https://www.clalit.co.il/he/optometry).",
+     "checks": {
+      "http_ok": true,
+      "urls_from_kb": true,
+      "isolation": true,
+      "routing": true,
+      "facts": true,
+      "contact": true
+     },
+     "latency_ms": 10035,
+     "sources": [
+      [
+       "עדשות מגע",
+       "כללית",
+       "זהב"
+      ]
+     ],
+     "tokens": {
+      "prompt_tokens": 4294,
+      "completion_tokens": 128,
+      "llm_calls": 2
+     }
+    }
+   ],
+   "passed": true
+  }
+ ]
+}

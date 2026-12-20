@@ -1,4 +1,4 @@
-.PHONY: install smoke test lint part1 extract eval eval-draft backend frontend demo
+.PHONY: install smoke test lint part1 extract eval eval-draft backend frontend demo eval-qa
 
 install:  ## Create the venv (Python 3.12) and install all dependencies
 	uv sync
@@ -33,3 +33,6 @@ frontend:  ## Part 2 Gradio UI on http://localhost:7861 (needs `make backend` ru
 
 demo:  ## Scripted HE + EN conversations against the running backend -> .cache/transcripts/
 	uv run python -m scripts.chat_client he && uv run python -m scripts.chat_client en
+
+eval-qa:  ## Part 2 Q&A eval: 19 cases x 3 runs through the real API (in-process), results -> part2/eval/results/
+	uv run python -m part2.eval.run_qa_eval --runs 3 --concurrency 3

@@ -15,6 +15,7 @@ session back to confirmation: no answer may use a detail the user has not confir
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -54,6 +55,27 @@ class QaResult:
     profile_changed: bool = False  # True -> the session goes back to confirmation
     sources: list[Source] = field(default_factory=list)
     contacts: list[Contact] = field(default_factory=list)
+
+
+_MD_LINK = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
+
+
+def sanitize_links(reply: str, known_urls: set[str]) -> tuple[str, list[str]]:
+    """Make links trustworthy whatever the model wrote.
+
+    A link to a KB URL is shown as the URL itself, so no invented title like "Rambam ... page" can
+    appear. A link to any other URL is removed and its text kept. Returns (reply, removed URLs).
+    """
+    removed: list[str] = []
+
+    def fix(match: re.Match[str]) -> str:
+        text, url = match.group(1), match.group(2).rstrip(".,")
+        if url in known_urls:
+            return f"[{url}]({url})"
+        removed.append(url)
+        return text
+
+    return _MD_LINK.sub(fix, reply), removed
 
 
 def search_tool(index: KnowledgeIndex) -> dict[str, Any]:
@@ -188,8 +210,12 @@ async def run_qa(
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(payload, ensure_ascii=False)})
 
+    known_urls = {c.url for cat in index.categories.values() for c in cat.contacts.values() if c.url}
+    text, removed = sanitize_links(reply.content or "", known_urls)
+    if removed:
+        log_event(logger, "qa_unknown_links_removed", level=logging.WARNING, urls=removed)
     if changed:  # answers based on the old details are not shown; the user must confirm the new ones first
-        return QaResult(reply.content or "", profile, profile_changed=True)
+        return QaResult(text, profile, profile_changed=True)
     benefit_hits = [h for h in cited_hits if h.chunk.kind == "benefit"]
     sources = [
         Source(category=h.chunk.category, service=h.chunk.service, hmo=h.chunk.hmo, tier=h.chunk.tier,
@@ -198,7 +224,7 @@ async def run_qa(
     ]
     categories = list(dict.fromkeys(h.chunk.category for h in benefit_hits))
     contacts = [Contact(**c.__dict__) for c in (index.contact(cat, profile.hmo) for cat in categories) if c]
-    return QaResult(reply.content or "", profile, sources=sources, contacts=contacts)
+    return QaResult(text, profile, sources=sources, contacts=contacts)
 
 
 def _apply_profile_change(profile: UserProfile, args: dict[str, Any], enforce_id_checksum: bool) -> dict[str, Any]:
