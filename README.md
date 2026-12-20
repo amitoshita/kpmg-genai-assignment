@@ -118,8 +118,8 @@ flowchart LR
   PP --> VAL["Validation report"]
   LAY -. "checkbox pairs" .-> PP
   OCR -. "word confidence, digits on page,<br/>label positions" .-> VAL
-  VAL ~~~ PAD1[" "]
-  style PAD1 fill:none,stroke:none
+  VAL ~~~ PAD1["spacer for the viewer controls"]
+  style PAD1 fill:none,stroke:none,color:transparent
 ```
 
 ### Part 2: chatbot service (`part2/backend`)
@@ -139,8 +139,8 @@ flowchart LR
   end
   EMB --> IDX
   PROF -. "reply, updated state, sources" .-> FE
-  PROF ~~~ PAD2[" "]
-  style PAD2 fill:none,stroke:none
+  PROF ~~~ PAD2["spacer for the viewer controls"]
+  style PAD2 fill:none,stroke:none,color:transparent
 ```
 
 ### Part 2 session flow (`phases/collection.py`, `phases/qa.py`)
