@@ -53,6 +53,13 @@ docker compose up --build
 ```
 This starts three services from one image: `backend` on :8000, `frontend` on :7861 and `part1` on :7860. The frontend reaches the backend by its service name (`BACKEND_URL=http://backend:8000`) and starts only once the backend's healthcheck reports the knowledge base loaded. Azure settings are injected at runtime from `.env` (`env_file`) and are never copied into the image; `.dockerignore` excludes `.env`, the venv, caches and logs. The image installs runtime dependencies only, from `uv.lock`, and runs as a non-root user. Named volumes keep the embedding cache, the OCR cache and the logs across restarts.
 
+If a port is already taken, override the host side, e.g. `BACKEND_HOST_PORT=18000 FRONTEND_HOST_PORT=17861 PART1_HOST_PORT=17860 docker compose up --build`. This was verified end to end with Docker 29 on colima (macOS, arm64):
+- the image builds
+- all three services start, and the backend's healthcheck passes once the KB is loaded
+- both UIs return 200, and the frontend container reaches the backend by service name
+- a chat sent through the frontend UI and a form extraction through the `part1` container both work against Azure
+- the image contains no `.env` and runs as a non-root user
+
 Settings (see `.env.example`): `CHAT_MODEL` (gpt-4o), `MAX_RETRIES` (4), `REQUEST_TIMEOUT_S`, `CHAT_REQUEST_TIMEOUT_S`, `MAX_CONCURRENT_LLM_CALLS` (per worker), `ENFORCE_ID_CHECKSUM` (false) and `BACKEND_URL`, plus `SERVER_HOST`, `FRONTEND_PORT` and `PART1_PORT` for the UIs. Read Hebrew output in the UI or in files; terminals often display RTL text reversed.
 
 ### Repository layout

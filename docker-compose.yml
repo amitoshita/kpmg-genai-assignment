@@ -3,6 +3,7 @@
 #   frontend -> http://localhost:7861        (Part 2 chat UI; talks to the backend service by name)
 #   part1    -> http://localhost:7860        (Part 1 extraction UI)
 # Azure settings come from .env at runtime (never baked into the image).
+# Host ports are overridable, e.g. BACKEND_HOST_PORT=18000 if 8000 is taken.
 name: kpmg-genai
 
 x-app: &app
@@ -15,7 +16,7 @@ services:
   backend:
     <<: *app
     command: ["uvicorn", "part2.backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
-    ports: ["8000:8000"]
+    ports: ["${BACKEND_HOST_PORT:-8000}:8000"]
     volumes:
       - kb-cache:/app/.cache   # ada-002 embeddings cached across restarts
       - logs:/app/logs
@@ -34,7 +35,7 @@ services:
       BACKEND_URL: http://backend:8000   # service name on the compose network (overrides .env)
       SERVER_HOST: 0.0.0.0
       FRONTEND_PORT: "7861"
-    ports: ["7861:7861"]
+    ports: ["${FRONTEND_HOST_PORT:-7861}:7861"]
     depends_on:
       backend:
         condition: service_healthy
@@ -45,7 +46,7 @@ services:
     environment:
       SERVER_HOST: 0.0.0.0
       PART1_PORT: "7860"
-    ports: ["7860:7860"]
+    ports: ["${PART1_HOST_PORT:-7860}:7860"]
     volumes:
       - ocr-cache:/app/.cache   # Document Intelligence results cached by file hash
       - logs:/app/logs
