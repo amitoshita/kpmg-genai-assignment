@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from part1.layout import line_boxes
 from part1.ocr import OcrResult
 from part1.postprocess import Note
 from part1.schema import Form283, leaf_paths
@@ -231,6 +232,37 @@ def _check_free_text_injury_date(form: Form283, ocr: OcrResult) -> list[Issue]:
     return []
 
 
+# The two header dates sit side by side under their printed labels; models sometimes swap them.
+HEADER_DATE_LABELS = {"formFillingDate": "תאריך מילוי הטופס", "formReceiptDateAtClinic": "תאריך קבלת הטופס בקופה"}
+
+
+def _check_header_date_positions(form: Form283, ocr: OcrResult) -> list[Issue]:
+    """Each header date's digits must sit under its own label (horizontal overlap), not the other one."""
+    lines = line_boxes(ocr)
+    labels = {name: next((b for t, b in lines if normalize_he(t) == normalize_he(label)), None)
+              for name, label in HEADER_DATE_LABELS.items()}
+    if None in labels.values():
+        return []  # labels not found (e.g. a different scan); nothing to compare against
+    data = form.model_dump()
+    issues = []
+    for name in HEADER_DATE_LABELS:
+        digits = "".join(data[name][k] for k in ("day", "month", "year"))
+        value_box = next((b for t, b in lines if len(digits) == 8 and t.replace(" ", "") == digits), None)
+        if value_box is None:
+            continue
+        overlap = {f: max(0.0, min(value_box.right, lb.right) - max(value_box.left, lb.left))
+                   for f, lb in labels.items()}
+        under = max(overlap, key=overlap.get)
+        if overlap[under] > 0 and under != name:
+            issues.append(Issue(
+                "warning", name, "date_under_other_label",
+                f"These digits sit under the label '{HEADER_DATE_LABELS[under]}' on the form; the two header "
+                "dates may be swapped",
+                {"other": under},
+            ))
+    return issues
+
+
 def _locate_tokens(path: str, value: str) -> list[str]:
     if path.split(".")[0] in DATE_FIELDS:
         return []  # handled per date block below
@@ -322,6 +354,7 @@ def validate(
     confidence: dict[str, float | None] = {}
     if ocr is not None:
         issues += _check_free_text_injury_date(form, ocr)
+        issues += _check_header_date_positions(form, ocr)
         confidence = _field_confidence(form, ocr)
         issues += _check_verbatim(confidence)
         for path, conf in confidence.items():

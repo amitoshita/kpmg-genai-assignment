@@ -8,7 +8,7 @@ so a finding is never shown empty.
 
 from typing import Any
 
-DATE_NAMES_HE = {
+DATE_NAMES_HE = {  # also used for header-label names
     "dateOfBirth": "תאריך הלידה",
     "dateOfInjury": "תאריך הפגיעה",
     "formFillingDate": "תאריך מילוי הטופס",
@@ -39,6 +39,7 @@ MESSAGES_HE = {
     "date_order": "{later} ({later_date}) מוקדם מ{earlier} ({earlier_date}). נשמר כפי שנכתב.",
     "date_future": "{date} הוא בעתיד",
     "age_implausible": "הגיל בעת הפגיעה יוצא {age}, חריג לעובד עצמאי",
+    "date_under_other_label": "הספרות האלה ממוקמות בטופס מתחת לכותרת '{other}'; ייתכן ששני התאריכים העליונים הוחלפו",
     "injury_date_mismatch": "תאריך הפגיעה בתיבות ({boxed}) שונה מהתאריך שנכתב בסעיף 3 ({written})",
     "signature_is_label": "בשדה החתימה מופיעה המילה המודפסת 'חתימה'; כנראה שלא נחתם",
     "signature_is_applicant_name": "החתימה זהה לשם המבקש; יש לוודא שאכן נחתם",
@@ -54,7 +55,7 @@ MESSAGES_HE = {
 
 def _he_params(code: str, params: dict[str, Any]) -> dict[str, Any]:
     out = {k: ("∅" if v in ("", None) else v) for k, v in params.items()}
-    for key in ("date", "later", "earlier"):
+    for key in ("date", "later", "earlier", "other"):
         if key in out:
             out[key] = DATE_NAMES_HE.get(out[key], out[key])
     if code == "auto_correction":

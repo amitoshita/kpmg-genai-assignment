@@ -96,6 +96,15 @@ class CheckboxLabel:
         return self.ambiguity is None
 
 
+def line_boxes(ocr: OcrResult, page: int = 1) -> list[tuple[str, Box]]:
+    """(text, de-skewed box in % of page) for every OCR line on a page."""
+    if page not in ocr.page_sizes:
+        return []
+    width, height = ocr.page_sizes[page]
+    angle = ocr.page_angles.get(page, 0.0)
+    return [(ln.text, _box(ln.polygon, width, height, angle)) for ln in ocr.lines if ln.page == page]
+
+
 def _page_items(ocr: OcrResult, page: int) -> list[_Item]:
     width, height = ocr.page_sizes[page]
     angle = ocr.page_angles.get(page, 0.0)

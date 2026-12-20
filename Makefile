@@ -1,7 +1,10 @@
-.PHONY: install smoke test lint part1 extract eval eval-draft backend frontend demo eval-qa
+.PHONY: install requirements smoke test lint part1 extract eval eval-draft backend frontend demo eval-qa
 
 install:  ## Create the venv (Python 3.12) and install all dependencies
 	uv sync
+
+requirements:  ## Regenerate requirements.txt (runtime deps, pinned from uv.lock) for pip users
+	uv export --no-dev --no-hashes --format requirements-txt --no-emit-project -o requirements.txt
 
 smoke:  ## Ping every Azure deployment + Document Intelligence (needs .env)
 	uv run python -m scripts.smoke
@@ -25,8 +28,8 @@ eval:  ## Part 1 eval: both models x 3 runs + robustness variants (needs reviewe
 eval-draft:  ## Same, against unreviewed ground truth; results are marked DRAFT
 	uv run python -m part1.eval.run_eval --models gpt-4o gpt-4o-mini --runs 3 --allow-draft
 
-backend:  ## Part 2 chatbot API on http://localhost:8000 (OpenAPI docs at /docs)
-	uv run uvicorn part2.backend.main:app --port 8000
+backend:  ## Part 2 chatbot API on http://localhost:8000 (OpenAPI docs at /docs); PORT=... to change
+	uv run uvicorn part2.backend.main:app --port $(or $(PORT),8000)
 
 frontend:  ## Part 2 Gradio UI on http://localhost:7861 (needs `make backend` running)
 	uv run python -m part2.frontend.app

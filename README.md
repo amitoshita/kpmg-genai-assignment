@@ -12,13 +12,13 @@ Two production-minded GenAI services, built only on the native Azure SDKs: `open
 The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 
 ## Highlights
-- **Part 1 accuracy:** GPT-4o scores **100%** on author-reviewed ground truth (3 forms × 3 runs), including a 150-DPI JPG and a 2°-rotated scan of the same form ([details](#evaluation-make-eval)).
-- **Validation without ground truth:** the validation layer flagged **every** GPT-4o-mini extraction error (24/24) on its own, and data issues (impossible date order, 10-digit IDs) are reported, never silently "fixed".
+- **Part 1 accuracy:** GPT-4o scores **100%** on author-reviewed ground truth (3 Hebrew forms × 3 runs), on a 150-DPI JPG and a 2°-rotated scan of the same form, and on an **English-filled form** ([details](#evaluation-make-eval)).
+- **Validation without ground truth:** the validation layer flagged **every** GPT-4o-mini extraction error (36/36) on its own, including swapped header dates, and data issues (impossible date order, 10-digit IDs) are reported, never silently "fixed".
 - **Deterministic checkboxes:** gender, accident location and health fund come from checkbox geometry, de-skewed and with ambiguity detection. When the evidence is incomplete, the code falls back to the LLM instead of guessing.
 - **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
 - **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
 - **Q&A eval: 100% of answered turns pass** every check (routing, isolation, figures, extensions, off-KB refusals, profile changes) across 19 hard cases × 3 runs. The single failure was a rate-limit 503 from the shared deployment ([details](#evaluation-make-eval-qa)).
-- **Engineering:** Docker Compose for all three services, 221 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
+- **Engineering:** Docker Compose for all three services, 229 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
 
 ---
 
@@ -42,7 +42,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python
 make install             # uv sync (Python 3.12 + locked dependencies)
 cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
 make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
-make test                # 221 tests, all Azure calls mocked
+make test                # 229 tests, all Azure calls mocked
 ```
 
 | Command | What it does | URL |
@@ -55,6 +55,19 @@ make test                # 221 tests, all Azure calls mocked
 | `make eval-qa` | Part 2 eval: 19 Q&A cases × 3 runs through the real API | |
 | `make demo` | Scripted Hebrew and English conversations against the running backend, with automatic checks | |
 | `docker compose up --build` | All three services in containers (see below) | :8000 / :7861 / :7860 |
+
+### Without uv (pip)
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt          # runtime dependencies, pinned from uv.lock
+cp .env.example .env                     # fill in the Azure settings
+python -m scripts.smoke                  # connectivity check
+python -m part1.app                      # Part 1 UI  (:7860)
+uvicorn part2.backend.main:app --port 8000   # Part 2 API (:8000)
+python -m part2.frontend.app             # Part 2 UI  (:7861)
+pip install pytest pytest-asyncio && python -m pytest -q   # tests
+```
+`requirements.txt` is generated with `make requirements` (`uv export`, runtime only). Python 3.12 is required.
 
 ### With Docker
 ```bash
@@ -166,13 +179,19 @@ sequenceDiagram
    - **digits not on the page:** a date, ID or phone whose digits don't appear in the OCR text at all, which catches reordered dates
    - **signature:** a value equal to the printed "חתימה" label or the applicant's name
    - **checkbox disagreement:** pairing and model disagree; both values are shown
+   - **header dates under the wrong label:** the two side-by-side header dates are checked against the label each one physically sits under, which catches a swapped pair
 
    Sample data is never "fixed". ex1's clinic receipt date (1999) before its injury date (2022) is kept as written and reported as a warning.
 
 ### Evaluation (`make eval`)
 The full pipeline runs 3 times per input per model, and every one of the 35 leaf fields is compared with ground truth. Results: [`part1/eval/results/latest.md`](part1/eval/results/latest.md).
 
-**Sample size.** Accuracy comes from **3 filled sample forms plus 2 robustness variants** of ex1: page 1 as a 150-DPI JPG, and a 200-DPI JPG rotated 2°. That is 5 inputs and 175 field comparisons per run, all one template, all typed Hebrew. 100% here means "no errors observed", not "error rate below some bound".
+**Sample size.** The inputs are:
+- **3 filled sample forms** (Hebrew)
+- **2 robustness variants** of ex1: page 1 as a 150-DPI JPG, and a 200-DPI JPG rotated 2°
+- **1 English-filled form**, generated from the blank template by [`make_english_form.py`](part1/eval/make_english_form.py). Its English values are typed into the fields, and it ticks options the Hebrew samples don't use (female, road accident at work, Maccabi).
+
+That is 6 inputs and 210 field comparisons per run, all one template, all typed, not handwritten. 100% here means "no errors observed", not "error rate below some bound". The English form's ground truth is still marked draft until it's reviewed, so its results are listed as DRAFT. The headline accuracy uses only the 3 reviewed Hebrew forms.
 
 **Ground truth.** The labels were drafted from model output, then corrected and signed off by me (the author) against rendered page images in `ground_truth/img/`, not the PDF text layer. `manifest.json` records the review; unreviewed labels are refused unless `--allow-draft` is passed, and draft results are marked DRAFT. Labels follow the same "as written" rules as extraction.
 
@@ -182,21 +201,22 @@ The full pipeline runs 3 times per input per model, and every one of the 35 leaf
 
 Errors are classified as missed, hallucinated or wrong. In these runs strict and lenient are identical, so no result depends on leniency.
 
-| Metric (3 runs × 5 inputs) | gpt-4o | gpt-4o-mini |
+| Metric (3 runs × 6 inputs) | gpt-4o | gpt-4o-mini |
 |---|---|---|
-| Accuracy, 3 original forms (strict = lenient) | **100%** | 97.1% |
-| Accuracy, JPG 150 DPI / rotated JPG | 100% / 100% | 91.4% / 94.3% |
-| Identical output across the 3 runs | 100% | 100% |
-| LLM latency p50 | ~2.1 s | ~2.8 s |
+| Accuracy, 3 Hebrew forms (strict = lenient) | **100%** | 94.0% |
+| Accuracy, JPG 150 DPI / rotated JPG | 100% / 100% | 91.4% / 92.4% |
+| Accuracy, English-filled form | **100%** | 100% |
+| Identical output across the 3 runs | 100% | 90.5% |
+| LLM latency p50 | ~2.2 s | ~2.5 s |
 | OCR latency (uncached, page 1) | ~4.5–7 s | |
 | Est. cost per form (list prices) | ~$0.016 | ~$0.001 |
-| Model errors also flagged by validation (no ground truth needed) | none to flag | 24 / 24 |
+| Model errors also flagged by validation (no ground truth needed) | none to flag | 36 / 36 |
 
-**Model choice: GPT-4o.** Mini makes the same two mistakes on every run: it puts the printed label or the applicant's name into `signature`, and it reorders birth-date digits (02/02 → 20/02). It isn't faster here either. At about 1.6¢ per form, accuracy wins. A cost-sensitive alternative is to run mini first and escalate to GPT-4o whenever validation warns; on this sample, validation flagged every mini error.
+**Model choice: GPT-4o.** Mini keeps making the same mistakes: it puts the printed label or the applicant's name into `signature`, and it reorders birth-date digits (02/02 → 20/02). It is also less stable. In one run it swapped ex2's two header dates, and its accuracy on the Hebrew forms was 97.1% in the Dec 19 run but 94.0% in this one, against a steady 100% for GPT-4o. It isn't faster here either. At about 1.6¢ per form, accuracy wins. A cost-sensitive alternative is to run mini first and escalate to GPT-4o whenever validation warns; on this sample, validation flagged every mini error.
 
 **What a production eval would add:**
 - more forms, with per-field confidence intervals
-- **English-filled** and mixed-language forms (the English path is implemented but not measured)
+- more **English-filled** and mixed-language forms, including handwritten English (one typed English form is measured)
 - **real scans and phone photos** (noise, perspective, folds, larger rotations)
 - **handwriting variety**
 - checkbox edge cases ("אחר" with text, several boxes ticked) and filled medical sections
@@ -324,8 +344,8 @@ The eval uses a small, hand-designed case set. A production eval would add real 
   - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
   - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
 - **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
-- **Tests:** `make test` runs **221 tests** with no network access:
-  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (26); validation (28); schema compliance against the README and the pipeline with fakes (8); Hebrew rendering of the validation findings (4)
+- **Tests:** `make test` runs **229 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (8); Hebrew rendering of the validation findings (4)
   - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500 and OpenAPI (25); frontend logic with the backend mocked over HTTP (10); eval-checker negative controls and the link sanitizer (9)
   - shared: retry, logging, prompts and Hebrew text (15)
 
@@ -354,7 +374,7 @@ The eval uses a small, hand-designed case set. A production eval would add real 
 - **Refreshing the page starts a new session.** This is intentional. State lives only in the page's memory (`gr.State`), and the profile contains an ID number and an HMO card number, so nothing is persisted on the device. A possible enhancement is `sessionStorage`, which survives a refresh but is cleared when the tab closes. `localStorage` was deliberately avoided, because it would keep personal identifiers on a possibly shared device indefinitely.
 
 ## Limitations and future work
-- **Part 1 eval size:** 3 forms plus 2 variants of one template in typed Hebrew. English-filled forms, real scans and phone photos, handwriting and filled medical sections are untested; see [What a production eval would add](#evaluation-make-eval).
+- **Part 1 eval size:** 3 Hebrew forms, 2 scan-like variants and 1 English form, all of one template and all typed. Real scans and phone photos, handwriting, mixed-language forms and filled medical sections are untested; see [What a production eval would add](#evaluation-make-eval).
 - **Layout-specific geometry:** the checkbox geometry and the layout prompt assume the form 283 template, so a different template needs its own pairing rules. A natural next step is a **custom Document Intelligence model** trained on labelled 283 forms. It would return fields and checkboxes directly, with the LLM kept for normalisation and validation.
 - **Signature detection** relies on OCR text, so a purely graphical signature with no text would be missed. A vision check on the signature region (GPT-4o image input) could detect whether one is present.
 - **ada-002 Hebrew retrieval is weak,** and the design compensates with routing. A larger KB would need the scale-out path described above.

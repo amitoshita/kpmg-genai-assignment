@@ -1,0 +1,49 @@
+{
+  "lastName": "Cohen",
+  "firstName": "Daniel",
+  "idNumber": "123456782",
+  "gender": "נקבה",
+  "dateOfBirth": {
+    "day": "14",
+    "month": "07",
+    "year": "1988"
+  },
+  "address": {
+    "street": "Herzl",
+    "houseNumber": "25",
+    "entrance": "B",
+    "apartment": "7",
+    "city": "Haifa",
+    "postalCode": "3303125",
+    "poBox": ""
+  },
+  "landlinePhone": "048123456",
+  "mobilePhone": "0541234567",
+  "jobType": "Graphic designer",
+  "dateOfInjury": {
+    "day": "03",
+    "month": "11",
+    "year": "2024"
+  },
+  "timeOfInjury": "14:20",
+  "accidentLocation": "ת. דרכים בעבודה",
+  "accidentAddress": "12 Hanamal St, Haifa",
+  "accidentDescription": "Slipped on a wet staircase while carrying equipment.",
+  "injuredBodyPart": "Right ankle",
+  "signature": "D. Cohen",
+  "formFillingDate": {
+    "day": "05",
+    "month": "11",
+    "year": "2024"
+  },
+  "formReceiptDateAtClinic": {
+    "day": "10",
+    "month": "11",
+    "year": "2024"
+  },
+  "medicalInstitutionFields": {
+    "healthFundMember": "מכבי",
+    "natureOfAccident": "",
+    "medicalDiagnoses": ""
+  }
+}

@@ -47,6 +47,7 @@ def test_id_separators_removed_but_never_truncated():
         ("", "", False),
         ("050-247-4947", "0502474947", False),  # separators only
         ("1134567890", "1134567890", False),  # "0134567890" is not a plausible phone: left alone
+        ("148123456", "048123456", True),     # English sample: 9-digit landline, printed 0 read as 1
         ("6012345678", "6012345678", False),  # "0012345678" is implausible: left alone
     ],
 )
@@ -155,3 +156,17 @@ def test_two_ticks_in_a_group_keeps_model_value_and_flags_it():
     form, notes = postprocess(_form(gender="זכר"), _group(("זכר", "נקבה"), ticked=("זכר", "נקבה")))
     assert form.gender == "זכר"
     assert _by_kind(notes, "checkbox_multiple")[0].field == "gender"
+
+
+@pytest.mark.parametrize(
+    ("raw", "kind", "expected"),
+    [
+        ("541234567", "mobile", "0541234567"),   # printed 0 missing: prepend (replacing would give 041...)
+        ("1541234567", "mobile", "0541234567"),  # printed 0 misread as 1
+        ("6502474947", "mobile", "0502474947"),  # ex1
+        ("148123456", "any", "048123456"),       # English sample landline
+        ("8975423541", "any", "0975423541"),     # ex3 landline (10 digits, kept as written after the fix)
+    ],
+)
+def test_phone_fix_tries_misread_then_missing_zero_per_field_kind(raw, kind, expected):
+    assert normalize_phone(raw, kind)[0] == expected

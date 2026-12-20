@@ -64,9 +64,11 @@ def _strip_all(data: dict) -> dict:
     return {k: _strip_all(v) if isinstance(v, dict) else v.strip() for k, v in data.items()}
 
 
-# After restoring the printed 0 the number must look like an Israeli phone: 0 + area/prefix digit
-# 2-9 + 7 or 8 more digits. If not, we leave the digits alone and validation flags the field.
-_PLAUSIBLE_PHONE = re.compile(r"^0[2-9]\d{7,8}$")
+# After restoring the printed 0 the number must look like an Israeli phone of the right kind. Mobile:
+# 05X + 7 digits. Landline/any: 0 + area/prefix digit 2-9 + 7 or 8 more digits (kept loose on purpose:
+# the sample forms contain 10-digit "09" landlines as written). Otherwise the digits stay untouched
+# and validation flags the field.
+_PLAUSIBLE_PHONE = {"mobile": re.compile(r"^05\d{8}$"), "any": re.compile(r"^0[2-9]\d{7,8}$")}
 
 
 REASONS = {
@@ -77,22 +79,28 @@ REASONS = {
 }
 
 
-def _phone_fix(raw: str) -> tuple[str, str | None, dict[str, str]]:
-    """(value, reason code or None, params). Applies only the printed-leading-zero rule."""
+def _phone_fix(raw: str, kind: str = "any") -> tuple[str, str | None, dict[str, str]]:
+    """(value, reason code or None, params). Applies only the printed-leading-zero rule.
+
+    The first box of every phone field holds a printed 0. If OCR's run doesn't start with 0, either
+    that printed 0 was misread as another digit (replace it) or it wasn't captured at all (prepend it).
+    Both explanations are tried in that order; the first one that yields a plausible number wins.
+    """
     digits = digits_only(raw)
     if digits in ("", "0"):
         return "", ("phone_empty" if raw else None), {}
     if digits[0] != "0":
-        if len(digits) == 10 and _PLAUSIBLE_PHONE.match("0" + digits[1:]):
+        plausible = _PLAUSIBLE_PHONE[kind]
+        if plausible.match("0" + digits[1:]):
             return "0" + digits[1:], "printed_zero_misread", {"digit": digits[0]}
-        if len(digits) == 9 and _PLAUSIBLE_PHONE.match("0" + digits):
+        if plausible.match("0" + digits):
             return "0" + digits, "printed_zero_missing", {}
     return digits, None, {}
 
 
-def normalize_phone(raw: str) -> tuple[str, str | None]:
+def normalize_phone(raw: str, kind: str = "any") -> tuple[str, str | None]:
     """Return (value, reason-if-changed). Applies only the printed-leading-zero rule."""
-    value, code, params = _phone_fix(raw)
+    value, code, params = _phone_fix(raw, kind)
     return value, (REASONS[code].format(**params) if code else None)
 
 
@@ -146,7 +154,8 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
         old = target[key]
         if new != old:
             target[key] = new
-            notes.append(Note(path, REASONS[code].format(**(params or {})), old, new, code=code, params=params or {}))
+            message = REASONS[code].format(**(params or {}))
+            notes.append(Note(path, message, old, new, code=code, params=params or {}))
 
     for path, group in CHECKBOX_GROUPS.items():
         llm_value = get_field(path)
@@ -166,7 +175,7 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
 
     set_field("idNumber", digits_only(data["idNumber"]), "non_digits")
     for name in _PHONE_FIELDS:
-        value, code, params = _phone_fix(data[name])
+        value, code, params = _phone_fix(data[name], "mobile" if name == "mobilePhone" else "any")
         set_field(name, value, code or "non_digits", params)
     set_field("address.postalCode", digits_only(data["address"]["postalCode"]), "non_digits")
     for name in _DATE_FIELDS:

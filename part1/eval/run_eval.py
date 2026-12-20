@@ -55,7 +55,7 @@ class EvalDoc:
     name: str
     data: bytes
     truth: dict[str, str]  # flattened
-    kind: str  # "original" or "robustness"
+    kind: str  # "original" (Hebrew sample), "english" (English-filled), or "robustness" (JPG/rotated variant)
 
 
 def compare(path: str, truth: str, pred: str) -> tuple[bool, bool, str]:
@@ -77,26 +77,36 @@ def compare(path: str, truth: str, pred: str) -> tuple[bool, bool, str]:
     return exact, lenient, outcome
 
 
-def load_docs(include_variants: bool, allow_draft: bool) -> tuple[list[EvalDoc], bool]:
+def load_docs(include_variants: bool, allow_draft: bool) -> tuple[list[EvalDoc], list[str]]:
+    """Documents to evaluate, plus the names of those whose labels are unreviewed drafts.
+
+    Unreviewed ground truth is never mixed in silently: such documents are skipped, or included
+    with --allow-draft and listed as DRAFT in the results.
+    """
     manifest = json.loads((GT_DIR / "manifest.json").read_text(encoding="utf-8"))
     unreviewed = [name for name, d in manifest["documents"].items() if not d["reviewed"]]
     if unreviewed and not allow_draft:
-        sys.exit(
-            f"Ground truth not reviewed yet: {', '.join(unreviewed)}. Review it (see ground_truth/REVIEW.md) and set "
-            "reviewed=true in manifest.json, or pass --allow-draft to run with DRAFT labels."
-        )
+        print(f"Skipping unreviewed ground truth: {', '.join(unreviewed)} (review it per ground_truth/REVIEW.md "
+              "and set reviewed=true, or pass --allow-draft).")
     docs, sources = [], {}
     for name, d in manifest["documents"].items():
+        if name in unreviewed and not allow_draft:
+            continue
         truth = leaf_paths(json.loads((GT_DIR / d["ground_truth"]).read_text(encoding="utf-8")))
         data = (REPO_ROOT / d["source"]).read_bytes()
         sources[name] = (data, truth)
-        docs.append(EvalDoc(name, data, truth, "original"))
+        docs.append(EvalDoc(name, data, truth, d.get("kind", "original")))
+    if not docs:
+        sys.exit("No reviewed ground truth to evaluate.")
     if include_variants:
         by_name = {v.name: v for v in VARIANTS}
         for name, v in manifest["variants"].items():
+            if v["base"] not in sources:
+                continue
             base_data, truth = sources[v["base"]]
             docs.append(EvalDoc(name, make_variant(base_data, by_name[v["variant"]]), truth, "robustness"))
-    return docs, bool(unreviewed)
+    drafts = [n for n in unreviewed if n in sources]
+    return docs, drafts
 
 
 def _pct(num: int, den: int) -> float:
@@ -215,10 +225,12 @@ def render_markdown(meta: dict, summary: dict) -> str:
     models = meta["models"]
     lines = [f"# Part 1 evaluation ({meta['timestamp']})", ""]
     if meta["draft_ground_truth"]:
-        lines += ["> **DRAFT**: the ground truth has not been reviewed yet, so these numbers are provisional.", ""]
+        lines += [f"> **DRAFT** ground truth (not reviewed yet) for: {', '.join(meta['draft_ground_truth'])}. "
+                  "Numbers for those documents are provisional.", ""]
     lines += [
         f"{len(meta['documents'])} documents ({', '.join(meta['documents'])}) × {meta['runs_per_doc']} runs per model. "
-        "Accuracy is computed on the 3 original forms, and robustness variants are reported per document. "
+        "Headline accuracy is computed on the 3 Hebrew sample forms; the English-filled form and the robustness "
+        "variants are reported per document. "
         "Lenient = exact, or a fuzzy ratio ≥ 90 for the four long free-text fields.",
         "",
         "## Model comparison",

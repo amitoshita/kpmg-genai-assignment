@@ -157,3 +157,18 @@ def test_corrections_are_info_not_warnings():
     note = Note("mobilePhone", "printed 0", "6502474947", "0502474947")
     report = validate(_gt("ex1"), notes=[note], today=TODAY)
     assert next(i for i in report.issues if i.field == "mobilePhone" and i.code == "auto_correction").level == "info"
+
+
+def test_swapped_header_dates_are_flagged_from_layout():
+    """gpt-4o-mini once swapped ex2's side-by-side header dates; the layout shows which label each sits under."""
+    data = _gt("ex2")
+    data["formFillingDate"], data["formReceiptDateAtClinic"] = data["formReceiptDateAtClinic"], data["formFillingDate"]
+    report = validate(data, ocr=load_ocr("ex2"), today=TODAY)
+    flagged = {i.field for i in report.issues if i.code == "date_under_other_label"}
+    assert flagged == {"formFillingDate", "formReceiptDateAtClinic"}
+
+
+def test_correct_header_dates_not_flagged():
+    for name in ("ex1", "ex2", "ex3"):
+        report = validate(_gt(name), ocr=load_ocr(name), today=TODAY)
+        assert "date_under_other_label" not in _codes(report)
