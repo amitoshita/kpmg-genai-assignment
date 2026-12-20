@@ -36,10 +36,10 @@ TEXT: dict[str, dict[str, Any]] = {
         "subtitle": "OCR עם Azure Document Intelligence, חילוץ עם Azure OpenAI, ופלט JSON בסכמה הנדרשת. "
                     "הטופס יכול להיות ממולא בעברית או באנגלית.",
         "badges": ("Document Intelligence", "GPT-4o", "אימות אוטומטי"),
-        "file": "טופס (PDF / JPG / PNG)", "model": "מודל חילוץ", "run": "חלץ שדות", "samples": "טפסים לדוגמה",
+        "file": "טופס (PDF / JPG / PNG)", "model": "מודל חילוץ", "run": "חילוץ שדות", "samples": "טפסים לדוגמה",
         "json": "JSON שחולץ", "download": "הורדת JSON", "report": "דוח אימות",
         "ocr": "פרטי OCR (מה שהמודל ראה)", "layout": "שורות פריסה + התאמת תיבות סימון", "markdown": "Markdown של DI",
-        "empty_report": "העלו טופס ולחצו על \"חלץ שדות\" כדי לראות את דוח האימות.",
+        "empty_report": "העלו טופס ולחצו על \"חילוץ שדות\" כדי לראות את דוח האימות.",
         "status": {"ok": "תקין", "needs review": "דורש בדיקה", "errors": "שגיאות"},
         "schema_ok": "הסכמה תקינה", "schema_bad": "הסכמה לא תקינה",
         "counts": "{e} שגיאות · {w} אזהרות · {i} תיקונים אוטומטיים",

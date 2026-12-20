@@ -322,3 +322,10 @@ def test_collection_prompt_forbids_service_answers(make_client):
     client, fake = make_client(lambda req: completion("..."))
     chat(client, message="כן", user_profile=FULL_PROFILE)
     assert "Never state any benefit, discount, price" in fake.chat_requests[0]["messages"][0]["content"]
+
+
+def test_collection_prompt_v5_no_second_intro_and_plural_hebrew(make_client):
+    client, fake = make_client(lambda req: completion("..."))
+    chat(client, message="שלום")
+    system = fake.chat_requests[0]["messages"][0]["content"]
+    assert "already greeted the user" in system and "gender-neutral plural" in system

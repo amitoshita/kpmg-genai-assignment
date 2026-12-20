@@ -95,6 +95,9 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
                                                     {"role": "assistant", "content": body["reply"]}]}
             if expect:
                 failures += [f"turn {i + 1}: {p}" for p in check_expectations(body, expect)]
+            if i == 0 and len(body["reply"]) > 400 or i == 0 and any(
+                    w in body["reply"].lower() for w in ("העוזר", "אני עוזר", "i'm the", "i am the", "assistant")):
+                failures.append("turn 1: greeting-only message got a long reply or a second self-introduction")
             if body["status"] in ("collecting", "awaiting_confirmation", "confirmed") and "%" in body["reply"]:
                 failures.append(f"turn {i + 1}: collection-phase reply states a benefit figure (not grounded)")
             if body["phase"] == "collection" and body["missing_fields"]:

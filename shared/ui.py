@@ -108,9 +108,15 @@ details.debug code { font-size: 0.75rem; }
 #chat button.icon-button { display: none !important; }  /* the only icon button left: "clear" (label is localised) */
 #chat { border-radius: 14px; }
 #chat .message-content, #chat .message-content p, #chat .message-content li { unicode-bidi: plaintext; text-align: start; }
-#chat .message { max-width: 88%; padding: 10px 14px; line-height: 1.55; font-size: 0.97rem; }
+/* Bubbles size to their content. The width cap is on the row (Gradio: calc(100% - 60px)); a percentage
+   max-width here would be relative to a shrink-to-fit wrapper and squeeze short messages like "שלום". */
+#chat .message { max-width: none; min-width: 3.5rem; width: fit-content; padding: 10px 14px; line-height: 1.55;
+  font-size: 0.97rem; word-break: normal; overflow-wrap: break-word; }
 #chat .message.user { background: #1d62ea !important; border-color: #1d62ea !important; }
 #chat .message.user, #chat .message.user * { color: #fff !important; }
+/* Sides follow the page direction (WhatsApp-style mirroring in Hebrew): Gradio places bot/user rows with
+   flow-relative alignment but forces `direction: ltr` on .message-wrap; inheriting the direction mirrors them. */
+#chat .message-wrap { direction: inherit !important; }
 #chat .message.bot { background: #fff !important; border: 1px solid #e5e9f2 !important; }
 #chat .message-buttons, #chat .copy-button, #chat [aria-label="Copy message"] { opacity: 0.25; }
 #chat .message-wrap:hover .message-buttons { opacity: 0.7; }
@@ -138,7 +144,6 @@ details.sources .contact { margin-top: 6px; unicode-bidi: plaintext; }
 /* Narrow screens */
 @media (max-width: 640px) {
   .app-header h1 { font-size: 1.3rem; }
-  #chat .message { max-width: 100%; }
 }
 """
 

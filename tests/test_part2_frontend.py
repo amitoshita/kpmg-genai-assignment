@@ -119,10 +119,12 @@ async def test_language_toggle_switches_labels_but_not_conversation(backend):
     assert session["lang"] == "en" and session["history"] == after["history"]
     assert "HMO Services Assistant" in header and "Maccabi" in header
     assert "Your details" in card and "Clalit" in card and "Silver" in card  # values shown in English
-    assert "<summary>Sources (1)</summary>" in chat[-1].content
+    assert "<summary>Sources (1)</summary>" in chat["value"][-1].content
+    assert chat["rtl"] is False  # English: bot left, user right
     assert box_update["placeholder"] == "Type a message…" and button_update["value"] == "Start over"
-    _, he_session, he_header, *_ = ui.set_language("עברית", session)
+    _, he_session, he_header, he_chat, *_ = ui.set_language("עברית", session)
     assert he_session["lang"] == "he" and "עוזר שירותי קופות החולים" in he_header
+    assert he_chat["rtl"] is True  # Hebrew: mirrored like WhatsApp, bot right, user left
 
 
 def test_details_card_escapes_user_values():

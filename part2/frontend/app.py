@@ -55,12 +55,14 @@ TEXT: dict[str, dict[str, Any]] = {
     "he": {
         "title": "עוזר שירותי קופות החולים",
         "subtitle": "תשובות על שיניים, אופטומטריה, הריון, מרפאות תקשורת, רפואה משלימה וסדנאות בריאות, "
-                    "לפי הקופה והמסלול שלך.",
-        "greeting": "שלום! אני העוזר הדיגיטלי לשירותי קופות החולים 👋\n\nכדי שהתשובות יתאימו לקופה ולמסלול שלך, "
-                    "אבקש קודם כמה פרטים. אפשר לכתוב בעברית או באנגלית. כתבו לי כשתהיו מוכנים.",
+                    "לפי הקופה והמסלול שלכם.",
+        "greeting": "שלום! כאן העוזר הדיגיטלי לשירותי קופות החולים 👋\n\nכדי שהתשובות יתאימו לקופה ולמסלול שלכם, "
+                    "שלחו בבקשה: שם פרטי ושם משפחה, מספר תעודת זהות (9 ספרות), מגדר, גיל, קופת חולים "
+                    "(מכבי / מאוחדת / כללית), מספר כרטיס קופה (9 ספרות) ומסלול (זהב / כסף / ארד).\n\n"
+                    "אפשר לכתוב הכול בהודעה אחת, בעברית או באנגלית.",
         "placeholder": "כתבו הודעה…",
         "start_over": "התחלה מחדש",
-        "details": "הפרטים שלך",
+        "details": "הפרטים שלכם",
         "phases": {"collecting": "איסוף פרטים", "awaiting_confirmation": "ממתין לאישור", "qa": "שאלות ותשובות"},
         "fields": {"first_name": "שם פרטי", "last_name": "שם משפחה", "id_number": "תעודת זהות", "gender": "מגדר",
                    "age": "גיל", "hmo": "קופת חולים", "hmo_card_number": "מספר כרטיס", "tier": "מסלול"},
@@ -76,8 +78,9 @@ TEXT: dict[str, dict[str, Any]] = {
         "subtitle": "Answers about dental care, optometry, pregnancy, communication clinics, complementary medicine "
                     "and health workshops, for your health fund and membership tier.",
         "greeting": "Hi! I'm the digital assistant for Israeli health-fund services 👋\n\nSo my answers match your "
-                    "fund and tier, I'll first ask for a few details. You can write in Hebrew or English. "
-                    "Send a message when you're ready.",
+                    "fund and tier, please send: your first and last name, ID number (9 digits), gender, age, health "
+                    "fund (Maccabi / Meuhedet / Clalit), HMO card number (9 digits) and membership tier "
+                    "(Gold / Silver / Bronze).\n\nYou can send everything in one message, in Hebrew or English.",
         "placeholder": "Type a message…",
         "start_over": "Start over",
         "details": "Your details",
@@ -263,7 +266,8 @@ def start_over(session: dict[str, Any] | None = None):
 def set_language(choice: str, session: dict[str, Any]):
     session = {**session, "lang": "he" if choice == LANG_CHOICES[0] else "en"}
     t = TEXT[session["lang"]]
-    return (choice, session, render_header(session["lang"]), render_chat(session), render_card(session),
+    chat = gr.update(value=render_chat(session), rtl=session["lang"] == "he")  # mirror bubble sides
+    return (choice, session, render_header(session["lang"]), chat, render_card(session),
             gr.update(placeholder=t["placeholder"]), gr.update(value=t["start_over"]))
 
 
@@ -283,7 +287,7 @@ def build_app() -> gr.Blocks:
             with gr.Column(scale=3, min_width=340):
                 chatbot = gr.Chatbot(
                     elem_id="chat", height=600, show_label=False, render_markdown=True, buttons=[],
-                    group_consecutive_messages=False, layout="bubble",
+                    group_consecutive_messages=False, layout="bubble", rtl=True,
                     avatar_images=(str(ASSETS / "user.svg"), str(ASSETS / "bot.svg")),
                 )
                 box = gr.Textbox(placeholder=t["placeholder"], show_label=False, autofocus=True, submit_btn=True,
