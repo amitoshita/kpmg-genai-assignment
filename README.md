@@ -325,7 +325,7 @@ The eval uses a small, hand-designed case set. A production eval would add real 
 - **`signature`** is text written on the signature line. The printed ✗ is not a signature, and ex1 and ex2 have none; this was verified on high-resolution crops.
 - **`natureOfAccident` / `medicalDiagnoses`:** the form has one combined line, "מהות התאונה (אבחנות רפואיות)". Diagnoses or codes go to `medicalDiagnoses` and a free-text nature to `natureOfAccident`. It is blank on all samples.
 - **Phones:** the leading "0" is printed on the form and is part of the number.
-- **Finding messages** in the validation report are in English, the system's technical language; the UI labels follow the language toggle.
+- **Finding messages** follow the UI language. Validation emits English text plus a stable code and parameters, and the UI renders Hebrew from templates in `part1/messages.py`. Field paths (e.g. `address.postalCode`) stay as they are. Logs, the CLI and eval outputs keep the English text.
 
 **Part 2**
 - **Gender** accepts זכר, נקבה or אחר ("other"). The assignment doesn't restrict it.

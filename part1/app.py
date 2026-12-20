@@ -21,6 +21,7 @@ from azure.core.exceptions import AzureError
 
 from part1.extractor import ExtractionError
 from part1.layout import checkbox_summary, layout_rows
+from part1.messages import localize
 from part1.pipeline import ExtractionPipeline, PipelineResult, UnsupportedFileError
 from shared.azure_clients import Deployments, make_document_intelligence_client, make_openai_client
 from shared.config import REPO_ROOT, get_settings
@@ -41,7 +42,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "ocr": "פרטי OCR (מה שהמודל ראה)", "layout": "שורות פריסה + התאמת תיבות סימון", "markdown": "Markdown של DI",
         "empty_report": "העלו טופס ולחצו על \"חילוץ שדות\" כדי לראות את דוח האימות.",
         "status": {"ok": "תקין", "needs review": "דורש בדיקה", "errors": "שגיאות"},
-        "schema_ok": "הסכמה תקינה", "schema_bad": "הסכמה לא תקינה",
+        "schema_ok": "מבנה JSON תקין", "schema_bad": "מבנה JSON לא תקין",
         "counts": "{e} שגיאות · {w} אזהרות · {i} תיקונים אוטומטיים",
         "completeness": "שלמות", "metrics": {
             "overall": "כל השדות", "key_fields": "שדות מפתח", "claimant_sections": "סעיפי התובע (1–4) ותאריכים",
@@ -53,7 +54,6 @@ TEXT: dict[str, dict[str, Any]] = {
         "need_file": "יש להעלות קובץ PDF, JPG או PNG.",
         "azure_down": "שירות Azure אינו זמין כרגע. נסו שוב בעוד דקה.",
         "model_failed": "המודל לא הצליח לחלץ את המסמך: {e}",
-        "note": "הודעות הממצאים מוצגות באנגלית (שפת המערכת הטכנית).",
     },
     "en": {
         "title": "Form 283 field extraction (National Insurance)",
@@ -66,7 +66,7 @@ TEXT: dict[str, dict[str, Any]] = {
         "markdown": "Document Intelligence markdown",
         "empty_report": "Upload a form and press \"Extract fields\" to see the validation report.",
         "status": {"ok": "OK", "needs review": "Needs review", "errors": "Errors"},
-        "schema_ok": "Schema valid", "schema_bad": "Schema invalid",
+        "schema_ok": "Valid JSON structure", "schema_bad": "Invalid JSON structure",
         "counts": "{e} errors · {w} warnings · {i} automatic corrections",
         "completeness": "Completeness", "metrics": {
             "overall": "All fields", "key_fields": "Key fields", "claimant_sections": "Claimant sections 1–4 + dates",
@@ -78,7 +78,6 @@ TEXT: dict[str, dict[str, Any]] = {
         "need_file": "Upload a PDF, JPG or PNG first.",
         "azure_down": "An Azure service is unavailable right now. Please try again in a minute.",
         "model_failed": "The model could not extract this document: {e}",
-        "note": "",
     },
 }
 STATUS_PILL = {"ok": "pill-ok", "needs review": "pill-warning", "errors": "pill-error"}
@@ -135,14 +134,13 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
         conf_line = f'<p class="muted">{esc(conf_text)}</p>'
     rows = "".join(
         f'<li><span class="pill {LEVEL_PILL[i["level"]]}">{esc(t["levels"][i["level"]])}</span>'
-        f'<div><div class="field">{esc(i["field"])}</div><div class="msg">{esc(i["message"])}</div></div></li>'
+        f'<div><div class="field">{esc(i["field"])}</div><div class="msg">{esc(localize(i, lang))}</div></div></li>'
         for i in issues
     ) or f'<li class="muted">{esc(t["no_findings"])}</li>'
     empty = ""
     if report["empty_fields"]:
         empty = (f'<p class="muted" style="margin-top:10px">{esc(t["empty_fields"])}: '
                  f'<span class="field">{esc(", ".join(report["empty_fields"]))}</span></p>')
-    note = f'<p class="muted">{esc(t["note"])}</p>' if t["note"] and issues else ""
     meta = ""
     if metrics:
         cached = " (cache)" if metrics["ocr_cached"] else ""
@@ -153,7 +151,7 @@ def render_report(report: dict[str, Any] | None, metrics: dict[str, Any] | None,
     return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["report"])}</h3>{head}'
             f'<h3 style="font-size:0.95rem">{esc(t["completeness"])}</h3>{bars}{conf_line}'
             f'<h3 style="font-size:0.95rem;margin-top:14px">{esc(t["findings"])}</h3><ul class="findings">{rows}</ul>'
-            f'{note}{empty}{meta}</div>')
+            f'{empty}{meta}</div>')
 
 
 def render_header(lang: str) -> str:
@@ -203,7 +201,8 @@ def set_language(choice: str, last: dict[str, Any] | None):
     report = render_report(last["report"] if last else None, last["metrics"] if last else None, lang)
     return (choice, lang, render_header(lang), report, gr.update(label=t["file"]), gr.update(label=t["model"]),
             gr.update(value=t["run"]), gr.update(label=t["json"]), gr.update(label=t["download"]),
-            gr.update(label=t["ocr"]), gr.update(label=t["layout"]), gr.update(label=t["markdown"]))
+            gr.update(label=t["ocr"]), gr.update(label=t["layout"]), gr.update(label=t["markdown"]),
+            gr.update(label=t["samples"]))
 
 
 def build_app() -> gr.Blocks:
@@ -217,11 +216,11 @@ def build_app() -> gr.Blocks:
         header = gr.HTML(render_header("he"))
         with gr.Row(equal_height=False):
             file_in = gr.File(label=t["file"], file_types=[".pdf", ".jpg", ".jpeg", ".png"], type="filepath",
-                              scale=2, min_width=260, height=150)
+                              scale=2, min_width=260, height=150, elem_id="file-in")
             with gr.Column(scale=1, min_width=240):
                 model_in = gr.Radio(["gpt-4o", "gpt-4o-mini"], value="gpt-4o", label=t["model"])
                 run_btn = gr.Button(t["run"], variant="primary", size="lg")
-        gr.Examples([[str(p)] for p in SAMPLES], inputs=[file_in], label=t["samples"])
+        examples = gr.Examples([[str(p)] for p in SAMPLES], inputs=[file_in], label=t["samples"])
         with gr.Row(equal_height=False):
             with gr.Column(scale=1, min_width=340):
                 json_out = gr.Code(label=t["json"], language="json", elem_id="json-out", lines=28)
@@ -239,7 +238,7 @@ def build_app() -> gr.Blocks:
         lang.change(
             set_language, inputs=[lang, last_result],
             outputs=[lang, lang_state, header, report_out, file_in, model_in, run_btn, json_out, download_out,
-                     ocr_acc, layout_out, markdown_out],
+                     ocr_acc, layout_out, markdown_out, examples.dataset],
             js=SET_DIRECTION_JS,
         )
     return demo

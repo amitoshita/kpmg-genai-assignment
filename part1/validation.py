@@ -48,7 +48,8 @@ class Issue:
     level: Level
     field: str
     code: str
-    message: str
+    message: str  # English; part1.messages.localize renders it in the UI language from code + params
+    params: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
 
 
 @dataclass
@@ -94,7 +95,8 @@ def _check_schema(raw: dict[str, Any]) -> tuple[Form283 | None, list[Issue]]:
         return Form283.model_validate(raw), []
     except ValidationError as exc:
         return None, [
-            Issue("error", ".".join(str(p) for p in err["loc"]), "schema", err["msg"]) for err in exc.errors()
+            Issue("error", ".".join(str(p) for p in err["loc"]), "schema", err["msg"], {"msg": err["msg"]})
+            for err in exc.errors()
         ]
 
 
@@ -107,7 +109,7 @@ def _check_id(value: str) -> list[Issue]:
         return [Issue("warning", "idNumber", "id_10_digits",
                       "10 digits read, expected 9; check-digit box may have been merged. Kept as written.")]
     if len(value) != 9:
-        return [Issue("warning", "idNumber", "id_length", f"{len(value)} digits read, expected 9")]
+        return [Issue("warning", "idNumber", "id_length", f"{len(value)} digits read, expected 9", {"n": len(value)})]
     if not id_checksum_ok(value):
         return [Issue("warning", "idNumber", "id_checksum",
                       "Fails the Israeli ID check digit; verify against the form")]
@@ -118,16 +120,20 @@ def _check_formats(form: Form283) -> list[Issue]:
     issues = _check_id(form.idNumber)
     if form.mobilePhone and not MOBILE_RE.match(form.mobilePhone):
         issues.append(Issue("warning", "mobilePhone", "mobile_format",
-                            f"'{form.mobilePhone}' is not an Israeli mobile number (05X + 7 digits)"))
+                            f"'{form.mobilePhone}' is not an Israeli mobile number (05X + 7 digits)",
+                            {"value": form.mobilePhone}))
     if form.landlinePhone and not LANDLINE_RE.match(form.landlinePhone):
         issues.append(Issue("warning", "landlinePhone", "landline_format",
-                            f"'{form.landlinePhone}' is not a valid Israeli landline (0X + 7 digits, or 07X + 7)"))
+                            f"'{form.landlinePhone}' is not a valid Israeli landline (0X + 7 digits, or 07X + 7)",
+                            {"value": form.landlinePhone}))
     postal = form.address.postalCode
     if postal and not POSTAL_CODE_RE.match(postal):
         issues.append(Issue("warning", "address.postalCode", "postal_code_format",
-                            f"Israeli postal codes have 7 digits; '{postal}' has {len(postal)}"))
+                            f"Israeli postal codes have 7 digits; '{postal}' has {len(postal)}",
+                            {"value": postal, "n": len(postal)}))
     if form.timeOfInjury and not _TIME_RE.match(form.timeOfInjury.strip()):
-        issues.append(Issue("error", "timeOfInjury", "time_format", f"'{form.timeOfInjury}' is not a valid HH:MM time"))
+        issues.append(Issue("error", "timeOfInjury", "time_format", f"'{form.timeOfInjury}' is not a valid HH:MM time",
+                            {"value": form.timeOfInjury}))
     data = form.model_dump()
     for name in DATE_FIELDS:
         parts = data[name]
@@ -135,12 +141,15 @@ def _check_formats(form: Form283) -> list[Issue]:
         if not filled:
             continue
         if len(filled) < 3:
-            issues.append(Issue("warning", name, "date_partial", f"{DATE_LABELS[name]} is only partially filled"))
+            issues.append(Issue("warning", name, "date_partial", f"{DATE_LABELS[name]} is only partially filled",
+                                {"date": name}))
         elif _parse_date(parts) is None:
             written = f"{parts['day']}/{parts['month']}/{parts['year']}"
-            issues.append(Issue("error", name, "date_invalid", f"{DATE_LABELS[name]} {written} is not a real date"))
+            issues.append(Issue("error", name, "date_invalid", f"{DATE_LABELS[name]} {written} is not a real date",
+                                {"date": name, "written": written}))
         elif len(parts["year"]) != 4:
-            issues.append(Issue("warning", name, "date_year", f"{DATE_LABELS[name]} year should have 4 digits"))
+            issues.append(Issue("warning", name, "date_year", f"{DATE_LABELS[name]} year should have 4 digits",
+                                {"date": name}))
     return issues
 
 
@@ -155,6 +164,8 @@ def _check_cross_fields(form: Form283, today: date) -> list[Issue]:
                 "warning", later, "date_order",
                 f"{DATE_LABELS[later]} ({d[later]:%d/%m/%Y}) is before the {DATE_LABELS[earlier]} "
                 f"({d[earlier]:%d/%m/%Y}). Kept as written.",
+                {"later": later, "later_date": f"{d[later]:%d/%m/%Y}", "earlier": earlier,
+                 "earlier_date": f"{d[earlier]:%d/%m/%Y}"},
             ))
 
     order("dateOfInjury", "formFillingDate")
@@ -163,12 +174,14 @@ def _check_cross_fields(form: Form283, today: date) -> list[Issue]:
     order("dateOfBirth", "dateOfInjury")
     for name, value in d.items():
         if value and value > today:
-            issues.append(Issue("warning", name, "date_future", f"{DATE_LABELS[name]} is in the future"))
+            issues.append(Issue("warning", name, "date_future", f"{DATE_LABELS[name]} is in the future",
+                                {"date": name}))
     if d["dateOfBirth"] and d["dateOfInjury"] and d["dateOfBirth"] < d["dateOfInjury"]:
         age = (d["dateOfInjury"] - d["dateOfBirth"]).days // 365
         if not 14 <= age <= 100:
             issues.append(Issue("warning", "dateOfBirth", "age_implausible",
-                                f"Age at injury would be {age}, which is unusual for a self-employed worker"))
+                                f"Age at injury would be {age}, which is unusual for a self-employed worker",
+                                {"age": age}))
     return issues
 
 
@@ -213,7 +226,7 @@ def _check_free_text_injury_date(form: Form283, ocr: OcrResult) -> list[Issue]:
         if boxed and written != boxed:
             return [Issue("warning", "dateOfInjury", "injury_date_mismatch",
                           f"Boxed injury date {boxed:%d/%m/%Y} differs from the date written in section 3 "
-                          f"({written:%d/%m/%Y})")]
+                          f"({written:%d/%m/%Y})", {"boxed": f"{boxed:%d/%m/%Y}", "written": f"{written:%d/%m/%Y}"})]
         return []
     return []
 
@@ -256,12 +269,13 @@ def _notes_to_issues(notes: list[Note]) -> list[Issue]:
         if n.kind == "checkbox_disagreement":
             issues.append(Issue("warning", n.field, "checkbox_disagreement",
                                 f"Checkbox pairing says '{n.after or '∅'}', model said '{n.before or '∅'}'. "
-                                "Kept the checkbox pairing."))
+                                "Kept the checkbox pairing.", {"before": n.before, "after": n.after}))
         elif n.kind in ("checkbox_fallback", "checkbox_multiple"):
-            issues.append(Issue("warning", n.field, n.kind, n.message))
+            issues.append(Issue("warning", n.field, n.kind, n.message, dict(n.params)))
         else:
             issues.append(Issue("info", n.field, "auto_correction",
-                                f"{n.message} ('{n.before or '∅'}' → '{n.after or '∅'}')"))
+                                f"{n.message} ('{n.before or '∅'}' → '{n.after or '∅'}')",
+                                {"reason": n.code, **n.params, "before": n.before, "after": n.after}))
     return issues
 
 
@@ -312,7 +326,8 @@ def validate(
         issues += _check_verbatim(confidence)
         for path, conf in confidence.items():
             if conf is not None and conf < LOW_OCR_CONFIDENCE:
-                issues.append(Issue("warning", path, "low_ocr_confidence", f"OCR confidence {conf:.2f} for this value"))
+                issues.append(Issue("warning", path, "low_ocr_confidence", f"OCR confidence {conf:.2f} for this value",
+                                    {"conf": f"{conf:.2f}"}))
 
     completeness, empty = _completeness(flat)
     order = {"error": 0, "warning": 1, "info": 2}

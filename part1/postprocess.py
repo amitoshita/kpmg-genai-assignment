@@ -17,7 +17,7 @@ Values the person wrote are never changed in meaning. Every rule that alters a v
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from part1.layout import CheckboxLabel
@@ -56,6 +56,8 @@ class Note:
     before: str
     after: str
     kind: NoteKind = "correction"
+    code: str = ""  # stable reason code, used to localise the message (part1/messages.py)
+    params: dict[str, str] = field(default_factory=dict)
 
 
 def _strip_all(data: dict) -> dict:
@@ -67,17 +69,31 @@ def _strip_all(data: dict) -> dict:
 _PLAUSIBLE_PHONE = re.compile(r"^0[2-9]\d{7,8}$")
 
 
-def normalize_phone(raw: str) -> tuple[str, str | None]:
-    """Return (value, reason-if-changed). Applies only the printed-leading-zero rule."""
+REASONS = {
+    "non_digits": "removed non-digit characters",
+    "printed_zero_misread": "first box is a printed 0; OCR read it as '{digit}'",
+    "printed_zero_missing": "printed leading 0 was not captured by OCR",
+    "phone_empty": "only the printed 0 / no digits",
+}
+
+
+def _phone_fix(raw: str) -> tuple[str, str | None, dict[str, str]]:
+    """(value, reason code or None, params). Applies only the printed-leading-zero rule."""
     digits = digits_only(raw)
     if digits in ("", "0"):
-        return "", ("only the printed 0 / no digits" if raw else None)
+        return "", ("phone_empty" if raw else None), {}
     if digits[0] != "0":
         if len(digits) == 10 and _PLAUSIBLE_PHONE.match("0" + digits[1:]):
-            return "0" + digits[1:], f"first box is a printed 0; OCR read it as '{digits[0]}'"
+            return "0" + digits[1:], "printed_zero_misread", {"digit": digits[0]}
         if len(digits) == 9 and _PLAUSIBLE_PHONE.match("0" + digits):
-            return "0" + digits, "printed leading 0 was not captured by OCR"
-    return digits, None
+            return "0" + digits, "printed_zero_missing", {}
+    return digits, None, {}
+
+
+def normalize_phone(raw: str) -> tuple[str, str | None]:
+    """Return (value, reason-if-changed). Applies only the printed-leading-zero rule."""
+    value, code, params = _phone_fix(raw)
+    return value, (REASONS[code].format(**params) if code else None)
 
 
 def _normalize_date(parts: DateParts) -> DateParts:
@@ -125,13 +141,12 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
     def get_field(path: str) -> str:
         return data[path] if "." not in path else data[path.split(".")[0]][path.split(".")[1]]
 
-    def set_field(path: str, new: str, reason: str | None) -> None:
+    def set_field(path: str, new: str, code: str, params: dict[str, str] | None = None) -> None:
         target, key = (data, path) if "." not in path else (data[path.split(".")[0]], path.split(".")[1])
         old = target[key]
         if new != old:
             target[key] = new
-            if reason:
-                notes.append(Note(path, reason, old, new))
+            notes.append(Note(path, REASONS[code].format(**(params or {})), old, new, code=code, params=params or {}))
 
     for path, group in CHECKBOX_GROUPS.items():
         llm_value = get_field(path)
@@ -139,7 +154,7 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
         if decision.value is None:
             kind: NoteKind = "checkbox_multiple" if decision.n_selected > 1 else "checkbox_fallback"
             notes.append(Note(path, f"checkbox pairing not used ({decision.reason}); kept the model's reading",
-                              llm_value, llm_value, kind))
+                              llm_value, llm_value, kind, code=kind, params={"n": str(decision.n_selected)}))
         elif decision.value == _OTHER and llm_value and llm_value not in group:
             continue  # "other" ticked: the model's free-text description is the value
         elif decision.value != llm_value:
@@ -147,13 +162,13 @@ def postprocess(form: Form283, checkboxes: list[CheckboxLabel] | None = None) ->
             target = data if len(data_path) == 1 else data[data_path[0]]
             target[data_path[-1]] = decision.value
             notes.append(Note(path, "checkbox pairing and model disagree; kept the checkbox pairing",
-                              llm_value, decision.value, "checkbox_disagreement"))
+                              llm_value, decision.value, "checkbox_disagreement", code="checkbox_disagreement"))
 
-    set_field("idNumber", digits_only(data["idNumber"]), "removed non-digit characters")
+    set_field("idNumber", digits_only(data["idNumber"]), "non_digits")
     for name in _PHONE_FIELDS:
-        value, reason = normalize_phone(data[name])
-        set_field(name, value, reason or "removed non-digit characters")
-    set_field("address.postalCode", digits_only(data["address"]["postalCode"]), "removed non-digit characters")
+        value, code, params = _phone_fix(data[name])
+        set_field(name, value, code or "non_digits", params)
+    set_field("address.postalCode", digits_only(data["address"]["postalCode"]), "non_digits")
     for name in _DATE_FIELDS:
         data[name] = _normalize_date(DateParts(**data[name])).model_dump()
 

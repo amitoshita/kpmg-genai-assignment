@@ -140,6 +140,9 @@ details.sources .contact { margin-top: 6px; unicode-bidi: plaintext; }
                    unicode-bidi: isolate; }
 .findings .msg { color: #475569; unicode-bidi: plaintext; }
 #json-out, #json-out * { direction: ltr; text-align: left; }
+/* Gradio pins the upload's clear (✕) button to the top-right corner, which in RTL is where the label sits:
+   move it to the opposite corner so the label is never covered. */
+html[dir="rtl"] #file-in .icon-button-wrapper.top-panel { right: auto !important; left: 6px !important; }
 
 /* Narrow screens */
 @media (max-width: 640px) {
