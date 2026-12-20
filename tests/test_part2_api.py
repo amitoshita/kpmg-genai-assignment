@@ -182,7 +182,7 @@ def test_qa_answer_is_grounded_in_users_hmo_and_tier(make_client):
     assert body["contacts"][0]["extension"] == "3"
     payload = tool_results(fake.chat_requests[1])[0]
     assert {r["tier"] for r in payload["records"]} == {"כסף"}
-    assert fake.chat_requests[0]["tool_choice"]["function"]["name"] == "search_services"  # search is mandatory
+    assert fake.chat_requests[0]["tool_choice"] == "required"  # must search (or change details) before answering
 
 
 def test_compare_tiers_returns_all_tiers_of_own_hmo(make_client):
@@ -251,3 +251,74 @@ def test_every_missing_field_is_put_in_front_of_the_model(make_client):
     # Everything still missing after the update, including the rejected ID, is listed for the model.
     expected = ["ID number", "gender", "health fund", "HMO card number", "membership tier"]
     assert [a.split(" (")[0] for a in ask] == expected
+
+
+# --- profile changes during Q&A (bug found in manual testing: they were silently ignored) ---------
+
+
+def _change_then_reply(change: dict, reply: str):
+    def script(req):
+        if not tool_results(req):
+            return completion(tool_calls=[("request_profile_change", {**dict.fromkeys(FULL_PROFILE), **change})])
+        return completion(reply)
+    return script
+
+
+def test_tier_change_in_qa_goes_back_to_confirmation_then_answers_use_new_tier(make_client):
+    # 1) Q&A turn: "my tier is actually bronze" -> applied, back to confirmation, no sources.
+    client, fake = make_client(_change_then_reply({"tier": "bronze"}, "עדכנתי: מסלול ארד. הנה הפרטים... נכון?"))
+    body = chat(client, phase="qa", message="המסלול שלי בעצם ארד", user_profile=FULL_PROFILE, confirmed=True).json()
+    assert (body["phase"], body["status"], body["confirmed"]) == ("collection", "awaiting_confirmation", False)
+    assert body["user_profile"]["tier"] == "ארד" and body["sources"] == []
+    result = tool_results(fake.chat_requests[1])[0]
+    assert result["applied"] == ["tier"] and "confirm" in result["instruction"]
+    assert fake.chat_requests[1]["tool_choice"] == "none"  # no search with unconfirmed details
+
+    # 2) Collection turn: the user confirms the updated summary -> back to Q&A.
+    def confirm(req):
+        if not tool_results(req):
+            return completion(tool_calls=[("confirm_user_info", {"confirmed": True})])
+        return completion("תודה!")
+
+    client, _ = make_client(confirm)
+    body = chat(client, phase="collection", message="כן", user_profile=body["user_profile"]).json()
+    assert (body["phase"], body["confirmed"]) == ("qa", True)
+
+    # 3) Q&A turn: answers now come from the bronze tier.
+    def search(req):
+        if not tool_results(req):
+            return completion(tool_calls=[("search_services", {
+                "query": "סתימות", "categories": [], "services": ["סתימות"], "compare_tiers": False})])
+        return completion("במסלול ארד: 20% הנחה")
+
+    client, fake = make_client(search)
+    body = chat(client, phase="qa", message="כמה הנחה על סתימות?", user_profile=body["user_profile"],
+                confirmed=True).json()
+    assert [(s["tier"], s["benefit"]) for s in body["sources"]] == [("ארד", "20% הנחה")]
+    assert "**ארד**" in fake.chat_requests[0]["messages"][0]["content"]  # the Q&A prompt now states the new tier
+
+
+def test_invalid_change_in_qa_is_rejected_and_nothing_changes(make_client):
+    client, fake = make_client(_change_then_reply({"id_number": "12345678"}, "לא עודכן: ת.ז. צריכה 9 ספרות."))
+    body = chat(client, phase="qa", message="ת.ז. שלי 12345678", user_profile=FULL_PROFILE, confirmed=True).json()
+    assert (body["phase"], body["status"], body["confirmed"]) == ("qa", "answered", True)
+    assert body["user_profile"]["id_number"] == FULL_PROFILE["id_number"]
+    result = tool_results(fake.chat_requests[1])[0]
+    assert result["applied"] == [] and "exactly 9 digits" in result["rejected"]["id_number"]
+    assert "Nothing was changed" in result["instruction"]
+
+
+def test_qa_prompt_forbids_claiming_unapplied_updates(make_client):
+    client, fake = make_client(_change_then_reply({"tier": "ארד"}, "..."))
+    chat(client, phase="qa", message="ארד", user_profile=FULL_PROFILE, confirmed=True)
+    system = fake.chat_requests[0]["messages"][0]["content"]
+    assert "never say or imply that a detail was updated" in system
+    tool_names = {t["function"]["name"] for t in fake.chat_requests[0]["tools"]}
+    assert tool_names == {"search_services", "request_profile_change"}
+
+
+def test_collection_prompt_forbids_service_answers(make_client):
+    """collection.v4: after re-confirmation v3 answered a benefit question without any retrieval."""
+    client, fake = make_client(lambda req: completion("..."))
+    chat(client, message="כן", user_profile=FULL_PROFILE)
+    assert "Never state any benefit, discount, price" in fake.chat_requests[0]["messages"][0]["content"]

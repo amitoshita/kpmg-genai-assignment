@@ -7,6 +7,10 @@ Flow per message (2 LLM calls + 1 embedding call):
 2. The server retrieves: hard filter to the user's HMO and tier (all tiers of that HMO only
    if `compare_tiers`), then the named services/categories, then cosine ranking.
 3. The model answers from the returned records only, with category, service and contact details.
+
+If the user wants to change a detail (e.g. "my tier is actually bronze"), the model calls
+`request_profile_change` instead. The server validates and applies the change and sends the
+session back to confirmation: no answer may use a detail the user has not confirmed.
 """
 
 import json
@@ -18,7 +22,9 @@ from typing import Any
 from part2.backend.kb.index import Hit, KnowledgeIndex, embed_texts
 from part2.backend.llm import LLM, UsageMeter
 from part2.backend.models import ChatMessage, Contact, Source, UserProfile
-from part2.backend.validators import TIERS
+from part2.backend.phases.collection import TOOLS as COLLECTION_TOOLS
+from part2.backend.phases.collection import missing_labels
+from part2.backend.validators import TIERS, validate_updates
 from shared.logging import log_event
 from shared.prompts import load_prompt
 
@@ -28,9 +34,24 @@ TOP_K = 8
 MAX_SEARCHES = 2
 
 
+PROFILE_CHANGE_TOOL: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "request_profile_change",
+        "description": "The user wants to change one or more of their details (name, ID, gender, age, health "
+                       "fund, card number or tier). Pass only the changed fields, exactly as the user gave them; "
+                       "null for the rest.",
+        "strict": True,
+        "parameters": COLLECTION_TOOLS[0]["function"]["parameters"],
+    },
+}
+
+
 @dataclass
 class QaResult:
     reply: str
+    profile: UserProfile
+    profile_changed: bool = False  # True -> the session goes back to confirmation
     sources: list[Source] = field(default_factory=list)
     contacts: list[Contact] = field(default_factory=list)
 
@@ -124,6 +145,7 @@ async def run_qa(
     history: list[ChatMessage],
     message: str,
     meter: UsageMeter,
+    enforce_id_checksum: bool = False,
 ) -> QaResult:
     prompt = load_prompt(PROMPT_DIR, "qa")
     system = prompt.render(
@@ -131,29 +153,43 @@ async def run_qa(
         gender=profile.gender or "",
         catalog=catalog_text(index),
     )
-    tool = search_tool(index)
+    tools = [search_tool(index), PROFILE_CHANGE_TOOL]
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
     messages += [m.model_dump() for m in history]
     messages.append({"role": "user", "content": message})
 
     cited_hits: list[Hit] = []  # only hits from searches routed to catalog entries are surfaced as sources
+    changed = False
     for n in range(MAX_SEARCHES + 1):
-        # First call must search; afterwards the model may search once more or answer.
-        choice: Any = {"type": "function", "function": {"name": "search_services"}} if n == 0 else (
-            "auto" if n < MAX_SEARCHES else "none")
-        reply = await llm.complete(messages, meter=meter, operation=f"qa:{prompt.id}", tools=[tool],
+        # The first call must use a tool (search, or a profile change); then the model may search once more
+        # or answer. After a profile change it must answer at once: nothing is searched with unconfirmed details.
+        choice: Any = "required" if n == 0 else ("auto" if n < MAX_SEARCHES and not changed else "none")
+        reply = await llm.complete(messages, meter=meter, operation=f"qa:{prompt.id}", tools=tools,
                                    tool_choice=choice)
         if not reply.tool_calls:
             break
         messages.append(reply.model_dump(include={"role", "content", "tool_calls"}, exclude_none=True))
         for call in reply.tool_calls:
             args = json.loads(call.function.arguments or "{}")
-            hits, routed = await retrieve(index, llm, embedding_deployment, profile=profile, args=args, meter=meter)
-            if routed:
-                cited_hits += [h for h in hits if h not in cited_hits]
+            if call.function.name == "request_profile_change":
+                payload = _apply_profile_change(profile, args, enforce_id_checksum)
+                if payload["applied"]:
+                    profile = profile.model_copy(update=payload.pop("_values"))
+                    changed = True
+                else:
+                    payload.pop("_values")
+                payload["current_details"] = profile.model_dump(exclude_none=True)
+            else:
+                hits, routed = await retrieve(index, llm, embedding_deployment, profile=profile, args=args,
+                                              meter=meter)
+                if routed:
+                    cited_hits += [h for h in hits if h not in cited_hits]
+                payload = _tool_payload(index, profile, hits)
             messages.append({"role": "tool", "tool_call_id": call.id,
-                             "content": json.dumps(_tool_payload(index, profile, hits), ensure_ascii=False)})
+                             "content": json.dumps(payload, ensure_ascii=False)})
 
+    if changed:  # answers based on the old details are not shown; the user must confirm the new ones first
+        return QaResult(reply.content or "", profile, profile_changed=True)
     benefit_hits = [h for h in cited_hits if h.chunk.kind == "benefit"]
     sources = [
         Source(category=h.chunk.category, service=h.chunk.service, hmo=h.chunk.hmo, tier=h.chunk.tier,
@@ -162,4 +198,20 @@ async def run_qa(
     ]
     categories = list(dict.fromkeys(h.chunk.category for h in benefit_hits))
     contacts = [Contact(**c.__dict__) for c in (index.contact(cat, profile.hmo) for cat in categories) if c]
-    return QaResult(reply.content or "", sources, contacts)
+    return QaResult(reply.content or "", profile, sources=sources, contacts=contacts)
+
+
+def _apply_profile_change(profile: UserProfile, args: dict[str, Any], enforce_id_checksum: bool) -> dict[str, Any]:
+    accepted, errors, warnings = validate_updates(args, enforce_id_checksum=enforce_id_checksum)
+    applied = {k: v for k, v in accepted.items() if getattr(profile, k) != v}
+    log_event(logger, "tool_request_profile_change", applied=sorted(applied), rejected=sorted(errors),
+              unchanged=sorted(set(accepted) - set(applied)))
+    if applied:
+        instruction = ("Saved. The session now needs re-confirmation: show ALL the updated details as a short "
+                       "list and ask the user to confirm. Do not answer service questions until they confirm.")
+    elif errors:
+        instruction = "Nothing was changed. Explain briefly why and ask for a valid value. Do not say it was updated."
+    else:
+        instruction = "Nothing was changed (the value is the same as before). Say so briefly."
+    return {"applied": sorted(applied), "rejected": errors, "warnings": warnings,
+            "still_missing": missing_labels(profile), "instruction": instruction, "_values": applied}

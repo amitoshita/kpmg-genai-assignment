@@ -219,7 +219,15 @@ async def _qa_turn(req: ChatRequest, state: AppState, language: str, meter: Usag
         raise ServiceError(503, "kb_unavailable", "The knowledge base is not available right now.",
                            "מאגר המידע אינו זמין כרגע.") from exc
     result = await run_qa(llm=state.llm, index=index, embedding_deployment=state.embedding_deployment,
-                          profile=profile, history=req.history, message=req.message, meter=meter)
+                          profile=profile, history=req.history, message=req.message, meter=meter,
+                          enforce_id_checksum=state.settings.enforce_id_checksum)
+    if result.profile_changed:
+        # Back to confirmation: the next turn is a collection turn, and Q&A resumes once the user confirms.
+        return ChatResponse(
+            phase="collection", status="awaiting_confirmation", confirmed=False, reply=result.reply,
+            user_profile=result.profile, missing_fields=result.profile.missing(), language=language,
+            request_id=request_id_var.get(),
+        )
     return ChatResponse(
         phase="qa", status="answered", confirmed=True, reply=result.reply, user_profile=profile,
         language=language, sources=result.sources, contacts=result.contacts, request_id=request_id_var.get(),

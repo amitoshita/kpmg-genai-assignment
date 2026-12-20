@@ -1,6 +1,6 @@
 """Scripted conversation against the running backend, holding all state client-side like the UI.
 
-    uv run python -m scripts.chat_client he      # or: en
+    uv run python -m scripts.chat_client he [http://localhost:8000]      # or: en
 Writes the transcript to .cache/transcripts/<lang>.md (read it there; terminals show Hebrew reversed).
 """
 
@@ -20,6 +20,19 @@ FIELD_KEYWORDS = {
 }
 
 
+def check_expectations(body: dict, expect: dict) -> list[str]:
+    problems = []
+    for key in ("phase", "status", "confirmed"):
+        if key in expect and body[key] != expect[key]:
+            problems.append(f"{key}={body[key]!r}, expected {expect[key]!r}")
+    for field, value in expect.get("profile", {}).items():
+        if body["user_profile"].get(field) != value:
+            problems.append(f"profile.{field}={body['user_profile'].get(field)!r}, expected {value!r}")
+    if "source_tiers" in expect and {s["tier"] for s in body["sources"]} != expect["source_tiers"]:
+        problems.append(f"source tiers {[s['tier'] for s in body['sources']]}, expected {expect['source_tiers']}")
+    return problems
+
+
 def asks_for_all(reply: str, missing: list[str]) -> list[str]:
     """Missing fields the reply does not ask about."""
     text = reply.lower()
@@ -37,6 +50,14 @@ SCRIPTS = {
         "ומה לגבי טיפולי שורש?",
         "האם הקופה מכסה טיפולי פיזיותרפיה?",
         "מה הייתי מקבלת על סתימות במסלול זהב?",
+        # Profile change during Q&A: back to confirmation, then answers use the new tier.
+        ("רגע, המסלול שלי הוא בעצם ארד", {"phase": "collection", "status": "awaiting_confirmation",
+                                          "profile": {"tier": "ארד"}}),
+        ("כן, נכון", {"phase": "qa", "confirmed": True}),
+        ("כמה הנחה אני מקבלת על סתימות?", {"phase": "qa", "source_tiers": {"ארד"}}),
+        # An invalid change is rejected and nothing changes.
+        ("תעודת הזהות שלי השתנתה, היא 12345678", {"phase": "qa", "confirmed": True,
+                                                  "profile": {"id_number": "123456782"}}),
     ],
     "en": [
         "Hi there",
@@ -47,6 +68,10 @@ SCRIPTS = {
         "Do I get a discount on acupuncture?",
         "What about glasses?",
         "Can I get reimbursed for a flu vaccine?",
+        ("Actually I switched to the Bronze tier", {"phase": "collection", "status": "awaiting_confirmation",
+                                                    "profile": {"tier": "ארד"}}),
+        ("Yes, confirmed", {"phase": "qa", "confirmed": True}),
+        ("And how much off glasses now?", {"phase": "qa", "source_tiers": {"ארד"}}),
     ],
 }
 
@@ -56,7 +81,8 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
     lines = [f"# Transcript ({lang})", ""]
     failures: list[str] = []
     with httpx.Client(base_url=base_url, timeout=120) as client:
-        for i, message in enumerate(SCRIPTS[lang]):
+        for i, step in enumerate(SCRIPTS[lang]):
+            message, expect = step if isinstance(step, tuple) else (step, None)
             payload = {**state, "message": message}
             resp = client.post("/v1/chat", json=payload, headers={"X-Request-ID": f"demo-{lang}-{i}"})
             body = resp.json()
@@ -67,6 +93,10 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
             state = {"phase": body["phase"], "user_profile": body["user_profile"], "confirmed": body["confirmed"],
                      "history": state["history"] + [{"role": "user", "content": message},
                                                     {"role": "assistant", "content": body["reply"]}]}
+            if expect:
+                failures += [f"turn {i + 1}: {p}" for p in check_expectations(body, expect)]
+            if body["status"] in ("collecting", "awaiting_confirmation", "confirmed") and "%" in body["reply"]:
+                failures.append(f"turn {i + 1}: collection-phase reply states a benefit figure (not grounded)")
             if body["phase"] == "collection" and body["missing_fields"]:
                 not_asked = asks_for_all(body["reply"], body["missing_fields"])
                 if not_asked:
@@ -80,10 +110,11 @@ def main(lang: str, base_url: str = "http://localhost:8000") -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{lang}.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {out / f'{lang}.md'}")
-    print("ask-for-all-missing check:", "PASS" if not failures else "FAIL\n  " + "\n  ".join(failures))
+    print("checks (ask-for-all-missing, profile change in Q&A, no ungrounded figures):",
+          "PASS" if not failures else "FAIL\n  " + "\n  ".join(failures))
     if failures:
         sys.exit(1)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "he")
+    main(sys.argv[1] if len(sys.argv) > 1 else "he", *(sys.argv[2:3]))
