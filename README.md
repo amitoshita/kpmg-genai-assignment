@@ -53,7 +53,9 @@ docker compose up --build
 ```
 This starts three services from one image: `backend` on :8000, `frontend` on :7861 and `part1` on :7860. The frontend reaches the backend by its service name (`BACKEND_URL=http://backend:8000`) and starts only once the backend's healthcheck reports the knowledge base loaded. Azure settings are injected at runtime from `.env` (`env_file`) and are never copied into the image; `.dockerignore` excludes `.env`, the venv, caches and logs. The image installs runtime dependencies only, from `uv.lock`, and runs as a non-root user. Named volumes keep the embedding cache, the OCR cache and the logs across restarts.
 
-If a port is already taken, override the host side, e.g. `BACKEND_HOST_PORT=18000 FRONTEND_HOST_PORT=17861 PART1_HOST_PORT=17860 docker compose up --build`. This was verified end to end with Docker 29 on colima (macOS, arm64):
+On macOS with Homebrew (`brew install colima docker docker-compose`, then `colima start`), `docker compose` only works after registering the plugin. Add `"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]` to `~/.docker/config.json`; Homebrew prints this instruction when it installs compose.
+
+If a port is already taken, override the host side, e.g. `BACKEND_HOST_PORT=18000 FRONTEND_HOST_PORT=17861 PART1_HOST_PORT=17860 docker compose up --build`. This was verified end to end with `docker compose up --build` (Docker 29, Compose 5.8, colima on macOS arm64), building from a clean state with no cached image:
 - the image builds
 - all three services start, and the backend's healthcheck passes once the KB is loaded
 - both UIs return 200, and the frontend container reaches the backend by service name
