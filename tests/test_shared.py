@@ -21,7 +21,7 @@ def test_gershayim_and_geresh_unified():
 
 def test_niqqud_and_bidi_marks_removed():
     assert normalize_he("שָׁלוֹם") == "שלום"
-    assert normalize_he("‏תל אביב‎") == "תל אביב"
+    assert normalize_he("\u200Fתל אביב\u200E") == "תל אביב"
 
 
 def test_whitespace_collapsed_and_trimmed():
@@ -122,3 +122,13 @@ def test_load_prompt_picks_latest_version_and_renders(tmp_path):
     assert prompt.render(x="שלום") == 'new שלום {"json": 1}'
     with pytest.raises(KeyError):
         prompt.render()
+
+
+def test_atomic_write_replaces_whole_file_and_leaves_no_temp(tmp_path):
+    from shared.text import atomic_write_bytes
+
+    target = tmp_path / "sub" / "cache.bin"
+    atomic_write_bytes(target, b"first")
+    atomic_write_bytes(target, b"second")
+    assert target.read_bytes() == b"second"
+    assert [p.name for p in target.parent.iterdir()] == ["cache.bin"]

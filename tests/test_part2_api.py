@@ -329,3 +329,14 @@ def test_collection_prompt_v5_no_second_intro_and_plural_hebrew(make_client):
     chat(client, message="שלום")
     system = fake.chat_requests[0]["messages"][0]["content"]
     assert "already greeted the user" in system and "gender-neutral plural" in system
+
+
+def test_llm_context_is_bounded_whatever_history_the_client_sends(make_client):
+    from part2.backend.models import LLM_CONTEXT_MESSAGES, MAX_HISTORY_MESSAGES
+
+    client, fake = make_client(lambda req: completion("..."))
+    history = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(MAX_HISTORY_MESSAGES)]
+    assert chat(client, message="שלום", history=history).status_code == 200
+    sent = fake.chat_requests[0]["messages"]
+    assert len(sent) == 1 + LLM_CONTEXT_MESSAGES + 1  # system + recent window + the new message
+    assert sent[-2]["content"] == f"m{MAX_HISTORY_MESSAGES - 1}"

@@ -18,7 +18,7 @@ The original assignment is in [`ASSIGNMENT.md`](ASSIGNMENT.md).
 - **Stateless chatbot API:** the session lives in the client and is re-validated on every request. User details are collected entirely by the LLM through function calling, with server-side validation and a confirmation gate. Profile changes during Q&A go back to confirmation.
 - **Retrieval chosen by measurement:** on Hebrew, ada-002 can't tell covered from uncovered questions (off-topic queries outscore real matches; [probe](docs/retrieval_probe.md)). So the LLM routes each question to exact catalog entries through a tool, followed by a hard HMO/tier filter and then semantic ranking.
 - **Q&A eval: 100% of answered turns pass** every check (routing, isolation, figures, extensions, off-KB refusals, profile changes) across 19 hard cases × 3 runs. The single failure was a rate-limit 503 from the shared deployment ([details](#evaluation-make-eval-qa)).
-- **Engineering:** Docker Compose for all three services, 229 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
+- **Engineering:** Docker Compose for all three services, 234 offline tests, structured JSON logs with request IDs and PII masking, versioned prompts with a changelog of fixes.
 
 ---
 
@@ -42,7 +42,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and the Azure credentials. Python
 make install             # uv sync (Python 3.12 + locked dependencies)
 cp .env.example .env     # fill in endpoint, keys, API version and deployment names (never committed)
 make smoke               # pings gpt-4o, gpt-4o-mini, ada-002 and Document Intelligence
-make test                # 229 tests, all Azure calls mocked
+make test                # 234 tests, all Azure calls mocked
 ```
 
 | Command | What it does | URL |
@@ -266,6 +266,8 @@ Errors are classified as missed, hallucinated or wrong. In these runs strict and
 ```
 The response contains `phase`, `status` (`collecting | awaiting_confirmation | confirmed | answered`), `confirmed`, `reply`, the updated `user_profile`, `missing_fields`, `language`, `sources` (the KB records used, verbatim), `contacts`, `usage` (tokens and LLM calls), `latency_ms` and `request_id`.
 
+**Conversation length.** The request accepts up to 60 history messages, which guards against abuse. The frontend sends only the most recent 40, so even long conversations never hit the limit, while the full conversation stays in the browser for display. The server puts only the last 24 messages into the LLM prompt, which keeps cost and latency bounded. That is safe because the real session state, the validated profile and the phase, travels separately and is injected into the system prompt on every turn.
+
 Errors are typed and bilingual: `{"error": {"code", "message", "message_he", "request_id"}}`. The codes are 422 (invalid request, or an incomplete or unconfirmed profile for Q&A), 503 (Azure unavailable after retries), 504 (time budget exceeded) and 500 (internal error, no details leaked). `GET /health` reports whether the KB index is loaded, with its counts.
 
 **Why it scales.** The server holds no per-user state. The only shared state is the read-only KB index, built once at startup and cached on disk, so any worker can serve any request (`uvicorn --workers N`, or replicas behind a load balancer, no sticky sessions). Endpoints are async on one shared `AsyncAzureOpenAI` connection pool, with a per-worker semaphore capping concurrent Azure calls. In testing, 9 parallel Q&A requests with different HMO and tier combinations finished in 3.9 s total, about one request's latency, each with its own correct answer. The Q&A eval runs its cases concurrently through the same API.
@@ -368,15 +370,16 @@ The eval uses a small, hand-designed case set. A production eval would add real 
   - SDK retries are disabled and `shared/retry.py` owns retrying: exponential backoff with full jitter that honours `Retry-After`, only for timeouts, connection errors, 429 and 5xx. Every attempt is logged.
   - Per-call timeouts, a per-request time budget (504), and a per-worker concurrency semaphore.
   - The KB index build is retried lazily if Azure was down at startup, and `/health` reports `degraded` meanwhile.
+  - Cache files (embeddings, OCR results) are written atomically (temp file, then rename), so several workers starting together never read a half-written file.
   - In the Q&A eval the retry layer absorbed 138 rate-limit responses; only one request exhausted its budget, and it failed gracefully.
-- **Logging and monitoring:** one JSON line per event to the console and to rotating `logs/*.jsonl`, each carrying a `request_id`. The frontend sends `X-Request-ID` (`<session>-<turn>`) and the backend echoes it.
+- **Logging and monitoring:** one JSON line per event to the console and to rotating `logs/*.jsonl`, each carrying a `request_id`. With several workers or replicas, collect the console stream (as Docker does) rather than the shared file. The frontend sends `X-Request-ID` (`<session>-<turn>`) and the backend echoes it.
   - **Events:** `http_request`, `chat_turn_start/done` (phase, status, latency, tokens, LLM calls), `llm_call` (operation and prompt version, latency, tokens, finish reason, tool names), `tool_update_user_info` / `tool_confirm_user_info` / `tool_request_profile_change` (**field names only**), `retrieval` (query, routed services, tiers, chunk IDs with scores), `azure_call_retry`, `kb_index_ready`, and the Part 1 `ocr_done` / `extraction_done` / `pipeline_done`.
   - **PII:** runs of 9–10 digits (IDs, card numbers, phones) are masked on the final serialised line, whichever field they are in. Third-party HTTP loggers are silenced.
 - **Prompts** are files named `<name>.v<N>.md`, next to the code that uses them. The loader picks the latest version, every LLM call logs the version it used, and each bump has a reason in `prompts/CHANGELOG.md`. The current versions are Part 1 v2, `collection` v5 and `qa` v4. Each bump came from a concrete observed failure.
-- **Tests:** `make test` runs **229 tests** with no network access:
-  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (8); Hebrew rendering of the validation findings (4)
-  - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500 and OpenAPI (25); frontend logic with the backend mocked over HTTP (10); eval-checker negative controls and the link sanitizer (9)
-  - shared: retry, logging, prompts and Hebrew text (15)
+- **Tests:** `make test` runs **234 tests** with no network access:
+  - Part 1: layout and checkbox pairing on real DI fixtures, including synthetic ±6° skew and 150× scale, and a real rotated scan (39); post-processing (32); validation (30); schema compliance against the README and the pipeline with fakes (9); Hebrew rendering of the validation findings (4)
+  - Part 2: validators (38); parser and index, metadata isolation and the embedding cache (19); API contract with a scripted fake LLM, covering collection, confirmation, profile changes, Q&A, 422/503/500, OpenAPI and the bounded LLM context (26); frontend logic with the backend mocked over HTTP, including the history window (12); eval-checker negative controls and the link sanitizer (9)
+  - shared: retry, logging, prompts, Hebrew text and atomic cache writes (16)
 
   `ruff` lint is clean.
 - **Git history:** one commit per milestone and per fix, each with its reasoning.

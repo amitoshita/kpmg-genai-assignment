@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from openai import AsyncAzureOpenAI
@@ -20,7 +20,6 @@ class UsageMeter:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     llm_calls: int = 0
-    calls: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass

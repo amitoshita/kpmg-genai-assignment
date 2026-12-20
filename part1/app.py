@@ -52,6 +52,8 @@ TEXT: dict[str, dict[str, Any]] = {
         "levels": {"error": "שגיאה", "warning": "אזהרה", "info": "תיקון"},
         "empty_fields": "שדות ריקים",
         "need_file": "יש להעלות קובץ PDF, JPG או PNG.",
+        "file_type": "סוג הקובץ אינו נתמך. יש להעלות PDF, JPG או PNG.",
+        "file_size": "הקובץ גדול מ-20MB.",
         "azure_down": "שירות Azure אינו זמין כרגע. נסו שוב בעוד דקה.",
         "model_failed": "המודל לא הצליח לחלץ את המסמך: {e}",
     },
@@ -76,6 +78,8 @@ TEXT: dict[str, dict[str, Any]] = {
         "levels": {"error": "error", "warning": "warning", "info": "corrected"},
         "empty_fields": "Empty fields",
         "need_file": "Upload a PDF, JPG or PNG first.",
+        "file_type": "Unsupported file type. Upload a PDF, JPG or PNG.",
+        "file_size": "The file is larger than 20 MB.",
         "azure_down": "An Azure service is unavailable right now. Please try again in a minute.",
         "model_failed": "The model could not extract this document: {e}",
     },
@@ -179,7 +183,7 @@ async def extract(file_path: str | None, model_choice: str, lang: str):
     try:
         result = await get_pipeline().run(path.read_bytes(), _deployment(model_choice), source=path.name)
     except UnsupportedFileError as exc:
-        raise gr.Error(str(exc)) from exc
+        raise gr.Error(t.get(exc.reason, str(exc))) from exc
     except ExtractionError as exc:
         raise gr.Error(t["model_failed"].format(e=exc)) from exc
     except (openai.APIError, AzureError) as exc:

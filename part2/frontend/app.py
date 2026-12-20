@@ -45,6 +45,10 @@ from shared.ui import (
 load_dotenv()
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 REQUEST_TIMEOUT_S = 120
+# The backend accepts at most 60 history messages and only uses the most recent ones. Send a recent
+# window so long conversations never hit the limit; the full history stays here for display.
+SEND_HISTORY_MESSAGES = 40
+MAX_MESSAGE_CHARS = 2000
 ASSETS = Path(__file__).parent / "assets"
 logger = logging.getLogger(__name__)
 
@@ -219,12 +223,17 @@ async def send(message: str, session: dict[str, Any]):
     if not message:
         return "", session, render_chat(session), render_card(session)
     session = copy.deepcopy(session)  # never mutate the incoming state in place
+    hebrew = contains_hebrew(message)
+    if len(message) > MAX_MESSAGE_CHARS:
+        error = (f"ההודעה ארוכה מדי ({len(message)} תווים). אפשר לשלוח עד {MAX_MESSAGE_CHARS} תווים." if hebrew
+                 else f"The message is too long ({len(message)} characters). The limit is {MAX_MESSAGE_CHARS}.")
+        session["turns"].append({"user": message[:300] + "…", "error": error, "request_id": ""})
+        return "", session, render_chat(session), render_card(session)
     payload = {
         "phase": session["phase"], "message": message, "user_profile": session["user_profile"],
-        "history": session["history"], "confirmed": session["confirmed"],
+        "history": session["history"][-SEND_HISTORY_MESSAGES:], "confirmed": session["confirmed"],
     }
     request_id = f"{session['session_id']}-{len(session['turns']) + 1}"
-    hebrew = contains_hebrew(message)
     response: httpx.Response | None = None
     try:
         async with httpx.AsyncClient(base_url=BACKEND_URL, timeout=REQUEST_TIMEOUT_S) as client:

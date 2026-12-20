@@ -140,3 +140,21 @@ def test_frontend_imports_no_azure_sdk_or_secrets_config():
     imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
     assert not any(m.startswith(("openai", "azure", "shared.config", "shared.azure_clients")) for m in imported)
+
+
+async def test_long_conversations_send_a_recent_window_and_never_hit_the_backend_limit(backend):
+    """Regression: the frontend used to send the full history; after 30 exchanges every request got a 422."""
+    calls, _ = backend
+    session = ui.new_session()
+    session["history"] = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(70)]
+    _, after, _, _ = await ui.send("עוד שאלה", session)
+    sent = calls[0]["body"]["history"]
+    assert len(sent) == ui.SEND_HISTORY_MESSAGES and sent[-1]["content"] == "m69"
+    assert len(after["history"]) == 72  # the full conversation is still kept client-side
+
+
+async def test_overlong_message_is_rejected_locally_with_a_clear_message(backend):
+    calls, _ = backend
+    _, after, chat, _ = await ui.send("א" * (ui.MAX_MESSAGE_CHARS + 1), ui.new_session())
+    assert calls == [] and after["history"] == []
+    assert "ארוכה מדי" in chat[-1].content

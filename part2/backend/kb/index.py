@@ -14,6 +14,7 @@ deployment name and all chunk texts; any change to the HTML or chunk format re-e
 """
 
 import hashlib
+import io
 import json
 import logging
 import time
@@ -26,6 +27,7 @@ from openai import AsyncAzureOpenAI
 from part2.backend.kb.parser import BenefitRecord, Category, ContactInfo
 from shared.logging import log_event
 from shared.retry import with_retry
+from shared.text import atomic_write_bytes
 
 logger = logging.getLogger(__name__)
 ALL = "all"
@@ -116,8 +118,9 @@ class KnowledgeIndex:
             matrix, tokens, cached = np.load(cache_file), 0, True
         else:
             matrix, tokens = await embed_texts(client, deployment, [c.text for c in chunks], max_retries=max_retries)
-            cache_dir.mkdir(parents=True, exist_ok=True)
-            np.save(cache_file, matrix)
+            buffer = io.BytesIO()
+            np.save(buffer, matrix)
+            atomic_write_bytes(cache_file, buffer.getvalue())  # safe with several workers starting at once
             cached = False
         log_event(logger, "kb_index_ready", chunks=len(chunks), categories=len(categories), cached=cached,
                   embedding_tokens=tokens, latency_ms=round((time.perf_counter() - started) * 1000))

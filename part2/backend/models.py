@@ -10,8 +10,11 @@ from part2.backend.validators import PROFILE_FIELDS
 Phase = Literal["collection", "qa"]
 Status = Literal["collecting", "awaiting_confirmation", "confirmed", "answered"]
 
-MAX_HISTORY_MESSAGES = 60
+MAX_HISTORY_MESSAGES = 60  # request limit (abuse guard); clients send a recent window, not the full log
 MAX_MESSAGE_CHARS = 2000
+# Only the most recent messages go into the LLM prompt. Safe because the real session state (the
+# validated profile and the phase) travels separately and is injected into the system prompt.
+LLM_CONTEXT_MESSAGES = 24
 
 
 class ChatMessage(BaseModel):

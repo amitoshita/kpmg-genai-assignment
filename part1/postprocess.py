@@ -16,8 +16,9 @@ Values the person wrote are never changed in meaning. Every rule that alters a v
 * Phones: the printed-0 fix applies only if the result is a plausible Israeli number.
 """
 
+import dataclasses
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Literal
 
 from part1.layout import CheckboxLabel
@@ -57,7 +58,7 @@ class Note:
     after: str
     kind: NoteKind = "correction"
     code: str = ""  # stable reason code, used to localise the message (part1/messages.py)
-    params: dict[str, str] = field(default_factory=dict)
+    params: dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 def _strip_all(data: dict) -> dict:

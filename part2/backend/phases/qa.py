@@ -22,7 +22,7 @@ from typing import Any
 
 from part2.backend.kb.index import Hit, KnowledgeIndex, embed_texts
 from part2.backend.llm import LLM, UsageMeter
-from part2.backend.models import ChatMessage, Contact, Source, UserProfile
+from part2.backend.models import LLM_CONTEXT_MESSAGES, ChatMessage, Contact, Source, UserProfile
 from part2.backend.phases.collection import TOOLS as COLLECTION_TOOLS
 from part2.backend.phases.collection import missing_labels
 from part2.backend.validators import TIERS, validate_updates
@@ -177,11 +177,12 @@ async def run_qa(
     )
     tools = [search_tool(index), PROFILE_CHANGE_TOOL]
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
-    messages += [m.model_dump() for m in history]
+    messages += [m.model_dump() for m in history[-LLM_CONTEXT_MESSAGES:]]
     messages.append({"role": "user", "content": message})
 
     cited_hits: list[Hit] = []  # only hits from searches routed to catalog entries are surfaced as sources
     changed = False
+    reply = None
     for n in range(MAX_SEARCHES + 1):
         # The first call must use a tool (search, or a profile change); then the model may search once more
         # or answer. After a profile change it must answer at once: nothing is searched with unconfirmed details.
@@ -211,7 +212,7 @@ async def run_qa(
                              "content": json.dumps(payload, ensure_ascii=False)})
 
     known_urls = {c.url for cat in index.categories.values() for c in cat.contacts.values() if c.url}
-    text, removed = sanitize_links(reply.content or "", known_urls)
+    text, removed = sanitize_links((reply.content if reply else "") or "", known_urls)
     if removed:
         log_event(logger, "qa_unknown_links_removed", level=logging.WARNING, urls=removed)
     if changed:  # answers based on the old details are not shown; the user must confirm the new ones first

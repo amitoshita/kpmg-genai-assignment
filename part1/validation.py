@@ -9,6 +9,7 @@ Levels:
 Nothing here changes the data. It reports on what was extracted, as written.
 """
 
+import dataclasses
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import date
@@ -50,7 +51,7 @@ class Issue:
     field: str
     code: str
     message: str  # English; part1.messages.localize renders it in the UI language from code + params
-    params: dict[str, Any] = field(default_factory=dict, hash=False, compare=False)
+    params: dict[str, Any] = dataclasses.field(default_factory=dict, hash=False, compare=False)
 
 
 @dataclass

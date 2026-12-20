@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from part2.backend.llm import LLM, UsageMeter
-from part2.backend.models import ChatMessage, UserProfile
+from part2.backend.models import LLM_CONTEXT_MESSAGES, ChatMessage, UserProfile
 from part2.backend.validators import PROFILE_FIELDS, validate_updates
 from shared.logging import log_event
 from shared.prompts import load_prompt
@@ -130,7 +130,7 @@ async def run_collection(
 
     system, prompt_id = _render_system(profile)
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
-    messages += [m.model_dump() for m in history]
+    messages += [m.model_dump() for m in history[-LLM_CONTEXT_MESSAGES:]]
     messages.append({"role": "user", "content": message})
 
     for round_no in range(MAX_TOOL_ROUNDS):

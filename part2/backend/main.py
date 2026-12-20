@@ -14,7 +14,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Literal
 
 import openai
 from fastapi import Depends, FastAPI, Request
@@ -35,6 +35,7 @@ from shared.text import contains_hebrew
 
 logger = logging.getLogger(__name__)
 VERSION = "1.0.0"
+Language = Literal["he", "en"]
 KB_DIR = REPO_ROOT / "phase2_data"
 
 
@@ -165,7 +166,7 @@ async def health(state: State) -> Health:
 )
 async def chat(req: ChatRequest, state: State) -> ChatResponse:
     started = time.perf_counter()
-    language = "he" if contains_hebrew(req.message) else "en"
+    language: Language = "he" if contains_hebrew(req.message) else "en"
     meter = UsageMeter()
     log_event(logger, "chat_turn_start", phase=req.phase, history_len=len(req.history), language=language)
     try:
@@ -191,7 +192,7 @@ async def chat(req: ChatRequest, state: State) -> ChatResponse:
     return response
 
 
-async def _collection_turn(req: ChatRequest, state: AppState, language: str, meter: UsageMeter) -> ChatResponse:
+async def _collection_turn(req: ChatRequest, state: AppState, language: Language, meter: UsageMeter) -> ChatResponse:
     result = await run_collection(
         llm=state.llm, profile=req.user_profile, history=req.history, message=req.message, language=language,
         enforce_id_checksum=state.settings.enforce_id_checksum, meter=meter,
@@ -205,7 +206,7 @@ async def _collection_turn(req: ChatRequest, state: AppState, language: str, met
     )
 
 
-async def _qa_turn(req: ChatRequest, state: AppState, language: str, meter: UsageMeter) -> ChatResponse:
+async def _qa_turn(req: ChatRequest, state: AppState, language: Language, meter: UsageMeter) -> ChatResponse:
     # The profile is client-held state: never trust it. Re-validate before using it for retrieval.
     profile: UserProfile = sanitize_profile(req.user_profile, enforce_id_checksum=state.settings.enforce_id_checksum)
     if profile.missing() or not req.confirmed:

@@ -104,3 +104,9 @@ async def test_pipeline_runs_with_cached_ocr_and_postprocesses(tmp_path):
     assert result.form.medicalInstitutionFields.healthFundMember == "מאוחדת"
     assert {n.field for n in result.notes} >= {"mobilePhone", "gender", "medicalInstitutionFields.healthFundMember"}
     assert json.loads(result.form_json())["firstName"] == ""  # Hebrew-safe JSON, schema intact
+
+
+def test_unsupported_file_error_carries_a_reason_for_the_ui():
+    with pytest.raises(UnsupportedFileError) as info:
+        detect_file_type(b"GIF89a")
+    assert info.value.reason == "file_type"

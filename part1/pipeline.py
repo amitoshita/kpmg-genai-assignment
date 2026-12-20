@@ -22,6 +22,7 @@ from part1.postprocess import Note, postprocess
 from part1.schema import Form283
 from part1.validation import ValidationReport, validate
 from shared.logging import log_event, request_id_var
+from shared.text import atomic_write_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +31,16 @@ MAX_FILE_BYTES = 20 * 1024 * 1024
 
 
 class UnsupportedFileError(ValueError):
-    pass
+    def __init__(self, message: str, reason: str) -> None:
+        super().__init__(message)
+        self.reason = reason  # "file_type" | "file_size"
 
 
 def detect_file_type(data: bytes) -> str:
     for magic, kind in _MAGIC.items():
         if data.startswith(magic):
             return kind
-    raise UnsupportedFileError("Unsupported file type. Upload a PDF, JPG or PNG.")
+    raise UnsupportedFileError("Unsupported file type. Upload a PDF, JPG or PNG.", "file_type")
 
 
 @dataclass
@@ -78,15 +81,14 @@ class ExtractionPipeline:
         # Form 283 data is on page 1; page 2 is printed instructions.
         ocr = await run_ocr(self._di, data, max_retries=self._max_retries, pages="1")
         if cache_file is not None:
-            cache_file.parent.mkdir(parents=True, exist_ok=True)
-            cache_file.write_text(json.dumps(ocr.to_dict(), ensure_ascii=False), encoding="utf-8")
+            atomic_write_bytes(cache_file, json.dumps(ocr.to_dict(), ensure_ascii=False).encode("utf-8"))
         return ocr, False
 
     async def run(self, data: bytes, deployment: str, *, source: str = "upload") -> PipelineResult:
         token = request_id_var.set(uuid.uuid4().hex[:12])
         try:
             if len(data) > MAX_FILE_BYTES:
-                raise UnsupportedFileError("File is larger than 20 MB.")
+                raise UnsupportedFileError("File is larger than 20 MB.", "file_size")
             file_type = detect_file_type(data)
             started = time.perf_counter()
             log_event(logger, "pipeline_start", source=source, file_type=file_type, size=len(data),
