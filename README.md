@@ -129,7 +129,6 @@ flowchart LR
   FE["Gradio frontend<br/>all session state in gr.State"] -->|"POST /v1/chat<br/>phase, profile, history, message"| API["FastAPI /v1/chat<br/>stateless, re-validates<br/>the client profile"]
   API <-->|"prompt + tools / tool calls"| LLM["GPT-4o"]
   API -->|"collection: update_user_info, confirm_user_info<br/>Q&A: request_profile_change"| VALID["Server-side validators<br/>the authority: accept / reject"]
-  VALID --> PROF["Updated profile + status"]
   API -->|"Q&A: search_services"| RET["Retriever<br/>filter HMO + tier, then services,<br/>then cosine rank"]
   RET -->|"embed the query"| ADAQ["ada-002"]
   RET --> IDX["KB index, read-only<br/>324 records + 6 overviews"]
@@ -138,9 +137,7 @@ flowchart LR
     PARSER --> EMB["ada-002 embeddings"]
   end
   EMB --> IDX
-  PROF -. "reply, updated state, sources" .-> FE
-  PROF ~~~ PAD2["spacer for the viewer controls"]
-  style PAD2 fill:none,stroke:none,color:transparent
+  VALID -. "accepted values become the updated profile + status,<br/>returned with the reply and sources" .-> FE
 ```
 
 ### Part 2 session flow (`phases/collection.py`, `phases/qa.py`)
