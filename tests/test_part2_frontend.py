@@ -56,8 +56,11 @@ async def test_send_posts_full_client_state_and_updates_it(backend):
     assert new_session["history"][-2:] == [{"role": "user", "content": "כמה הנחה על סתימות?"},
                                            {"role": "assistant", "content": "40% הנחה על סתימות"}]
     assert box == "" and "כללית" in profile and "1234 ms" in profile
-    titles = [m.metadata.get("title") for m in chat if m.metadata]
-    assert titles == ["📚 Sources · מקורות (1)"]  # sources expander under the answer
+    # Sources are inside the same bot message (not a separate bubble), as a collapsed expander.
+    assert chat[-1].role == "assistant" and chat[-1].content.startswith("40% הנחה על סתימות")
+    assert '<details class="sources"><summary>מקורות (1)</summary>' in chat[-1].content
+    assert "40% הנחה" in chat[-1].content and "שלוחה 3" in chat[-1].content
+    assert not any(m.metadata for m in chat)
 
 
 async def test_backend_error_keeps_state_and_shows_localised_message(backend):
@@ -95,10 +98,39 @@ def test_show_pending_echoes_message_without_touching_state():
     assert (box, pending) == ("", "שלום") and chat[-1].content == "שלום" and session["turns"] == []
 
 
-def test_start_over_returns_fresh_session():
-    session, chat, profile, box = ui.start_over()
-    assert session["phase"] == "collection" and session["history"] == [] and chat == [] and box == ""
-    assert "Collecting details" in profile
+def test_start_over_returns_fresh_session_keeping_language():
+    old = {**ui.new_session("en"), "history": [{"role": "user", "content": "hi"}]}
+    session, chat, card, box = ui.start_over(old)
+    assert session["phase"] == "collection" and session["history"] == [] and box == ""
+    assert session["lang"] == "en" and session["session_id"] != old["session_id"]
+    assert [m.content for m in chat] == [ui.TEXT["en"]["greeting"]] and "Collecting details" in card
+
+
+def test_greeting_is_client_side_only(backend):
+    calls, _ = backend
+    session = ui.new_session()
+    assert ui.render_chat(session)[0].content == ui.TEXT["he"]["greeting"]
+    assert session["history"] == []  # never sent to the backend
+
+
+async def test_language_toggle_switches_labels_but_not_conversation(backend):
+    _, after, _, _ = await ui.send("כמה הנחה על סתימות?", ui.new_session())
+    _, session, header, chat, card, box_update, button_update = ui.set_language("English", after)
+    assert session["lang"] == "en" and session["history"] == after["history"]
+    assert "HMO Services Assistant" in header and "Maccabi" in header
+    assert "Your details" in card and "Clalit" in card and "Silver" in card  # values shown in English
+    assert "<summary>Sources (1)</summary>" in chat[-1].content
+    assert box_update["placeholder"] == "Type a message…" and button_update["value"] == "Start over"
+    _, he_session, he_header, *_ = ui.set_language("עברית", session)
+    assert he_session["lang"] == "he" and "עוזר שירותי קופות החולים" in he_header
+
+
+def test_details_card_escapes_user_values():
+    session = ui.new_session()
+    session["user_profile"] = {"first_name": "<img src=x onerror=alert(1)>", "hmo": "כללית", "tier": "זהב"}
+    card = ui.render_card(session)
+    assert "<img" not in card and "&lt;img" in card
+    assert 'badge-clalit' in card and 'badge-gold' in card
 
 
 def test_frontend_imports_no_azure_sdk_or_secrets_config():

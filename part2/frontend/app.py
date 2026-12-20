@@ -2,9 +2,12 @@
 
     uv run python -m part2.frontend.app      # http://localhost:7861 (backend must be running)
 
-State lives in a per-browser-session `gr.State`: phase, user profile, confirmed flag, the
-message history sent to the backend, and per-turn display data (sources, request id, latency).
-The frontend has no Azure credentials or SDKs. It knows one setting, BACKEND_URL.
+State lives in a per-browser-session `gr.State`: UI language, phase, user profile, confirmed
+flag, the message history sent to the backend, and per-turn display data (sources, request id,
+latency). The frontend has no Azure credentials or SDKs. It knows one setting, BACKEND_URL.
+
+Refreshing the page starts a new session on purpose: the profile holds an ID number and an HMO
+card number, so nothing is persisted on the device (see README, "Assumptions & limitations").
 """
 
 import os
@@ -14,6 +17,7 @@ os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no telemetry from 
 import copy
 import logging
 import uuid
+from pathlib import Path
 from typing import Any
 
 import gradio as gr
@@ -22,41 +26,87 @@ from dotenv import load_dotenv
 from gradio import ChatMessage
 
 from shared.text import contains_hebrew
+from shared.ui import (
+    CSS,
+    HEAD,
+    HMO_BADGE_CLASS,
+    HMO_EN,
+    LANG_CHOICES,
+    SET_DIRECTION_JS,
+    THEME,
+    TIER_BADGE_CLASS,
+    TIER_EN,
+    badge,
+    direction,
+    esc,
+    header_html,
+)
 
 load_dotenv()
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 REQUEST_TIMEOUT_S = 120
+ASSETS = Path(__file__).parent / "assets"
 logger = logging.getLogger(__name__)
 
-FIELD_LABELS = {
-    "first_name": ("שם פרטי", "First name"), "last_name": ("שם משפחה", "Last name"),
-    "id_number": ("תעודת זהות", "ID number"), "gender": ("מגדר", "Gender"), "age": ("גיל", "Age"),
-    "hmo": ("קופת חולים", "Health fund"), "hmo_card_number": ("מספר כרטיס", "HMO card no."),
-    "tier": ("מסלול", "Tier"),
+FIELDS = ("first_name", "last_name", "id_number", "gender", "age", "hmo", "hmo_card_number", "tier")
+GENDER_EN = {"זכר": "Male", "נקבה": "Female", "אחר": "Other"}
+
+TEXT: dict[str, dict[str, Any]] = {
+    "he": {
+        "title": "עוזר שירותי קופות החולים",
+        "subtitle": "תשובות על שיניים, אופטומטריה, הריון, מרפאות תקשורת, רפואה משלימה וסדנאות בריאות, "
+                    "לפי הקופה והמסלול שלך.",
+        "greeting": "שלום! אני העוזר הדיגיטלי לשירותי קופות החולים 👋\n\nכדי שהתשובות יתאימו לקופה ולמסלול שלך, "
+                    "אבקש קודם כמה פרטים. אפשר לכתוב בעברית או באנגלית. כתבו לי כשתהיו מוכנים.",
+        "placeholder": "כתבו הודעה…",
+        "start_over": "התחלה מחדש",
+        "details": "הפרטים שלך",
+        "phases": {"collecting": "איסוף פרטים", "awaiting_confirmation": "ממתין לאישור", "qa": "שאלות ותשובות"},
+        "fields": {"first_name": "שם פרטי", "last_name": "שם משפחה", "id_number": "תעודת זהות", "gender": "מגדר",
+                   "age": "גיל", "hmo": "קופת חולים", "hmo_card_number": "מספר כרטיס", "tier": "מסלול"},
+        "confirmed_note": "הפרטים אושרו. אפשר לשאול על שירותים.",
+        "privacy": "הפרטים נשמרים רק בלשונית הזו ונשלחים עם כל הודעה. השרת לא שומר דבר בין הודעות.",
+        "debug": "פרטים טכניים",
+        "sources": "מקורות",
+        "source_cols": ("קטגוריה", "שירות", "קופה", "מסלול", "הטבה (ציטוט)"),
+        "hmos": "מכבי · מאוחדת · כללית",
+    },
+    "en": {
+        "title": "HMO Services Assistant",
+        "subtitle": "Answers about dental care, optometry, pregnancy, communication clinics, complementary medicine "
+                    "and health workshops, for your health fund and membership tier.",
+        "greeting": "Hi! I'm the digital assistant for Israeli health-fund services 👋\n\nSo my answers match your "
+                    "fund and tier, I'll first ask for a few details. You can write in Hebrew or English. "
+                    "Send a message when you're ready.",
+        "placeholder": "Type a message…",
+        "start_over": "Start over",
+        "details": "Your details",
+        "phases": {"collecting": "Collecting details", "awaiting_confirmation": "Awaiting confirmation",
+                   "qa": "Q&A"},
+        "fields": {"first_name": "First name", "last_name": "Last name", "id_number": "ID number",
+                   "gender": "Gender", "age": "Age", "hmo": "Health fund", "hmo_card_number": "HMO card no.",
+                   "tier": "Tier"},
+        "confirmed_note": "Details confirmed. Ask about any service.",
+        "privacy": "Your details stay in this browser tab and are sent with each message. "
+                   "The server stores nothing between messages.",
+        "debug": "Technical details",
+        "sources": "Sources",
+        "source_cols": ("Category", "Service", "Fund", "Tier", "Benefit (verbatim)"),
+        "hmos": "Maccabi · Meuhedet · Clalit",
+    },
 }
-PHASE_LABELS = {
-    "collecting": "🟡 Collecting details · איסוף פרטים",
-    "awaiting_confirmation": "🟠 Waiting for confirmation · ממתין לאישור",
-    "confirmed": "🟢 Q&A · שאלות ותשובות",
-    "answered": "🟢 Q&A · שאלות ותשובות",
-}
-
-CSS = """
-/* Per-paragraph direction: each paragraph takes the direction of its first strong character,
-   so Hebrew lines render RTL and English lines LTR, even inside one message. */
-#chat .message-content, #chat .message-content * { unicode-bidi: plaintext; text-align: start; }
-#profile table td, #profile table th { unicode-bidi: plaintext; }
-"""
+PILL_CLASS = {"collecting": "pill-collecting", "awaiting_confirmation": "pill-confirm", "qa": "pill-qa"}
 
 
-def new_session() -> dict[str, Any]:
+def new_session(lang: str = "he") -> dict[str, Any]:
     return {
         "session_id": uuid.uuid4().hex[:8],
+        "lang": lang,
         "phase": "collection",
         "status": "collecting",
         "confirmed": False,
         "user_profile": {},
-        "missing_fields": list(FIELD_LABELS),
+        "missing_fields": list(FIELDS),
         "history": [],  # what the backend sees: [{"role", "content"}]
         "turns": [],  # what the UI renders: user text, reply, sources, errors, request id, latency
     }
@@ -65,46 +115,86 @@ def new_session() -> dict[str, Any]:
 # --- rendering (pure functions of the client-held state) ----------------------------------
 
 
-def _sources_markdown(turn: dict[str, Any]) -> str:
-    rows = ["| Category | Service | Fund | Tier | Benefit (verbatim) |", "|---|---|---|---|---|"]
-    for s in turn["sources"]:
-        rows.append(f"| {s['category']} | {s['service']} | {s['hmo']} | {s['tier']} | {s['benefit']} |")
-    for c in turn.get("contacts", []):
-        rows.append(f"\n📞 **{c['category']} · {c['hmo']}**: {c['phones']} · {c['url']}")
-    return "\n".join(rows)
+def _display_value(field: str, value: Any, lang: str) -> str:
+    if lang == "en":
+        mapping = {"hmo": HMO_EN, "tier": TIER_EN, "gender": GENDER_EN}.get(field, {})
+        return mapping.get(value, str(value))
+    return str(value)
+
+
+def _sources_html(turn: dict[str, Any], lang: str) -> str:
+    t = TEXT[lang]
+    head = "".join(f"<th>{esc(c)}</th>" for c in t["source_cols"])
+    rows = "".join(
+        f"<tr><td>{esc(s['category'])}</td><td>{esc(s['service'])}</td><td>{esc(s['hmo'])}</td>"
+        f"<td>{esc(s['tier'])}</td><td>{esc(s['benefit'])}</td></tr>"
+        for s in turn["sources"]
+    )
+    contacts = "".join(
+        f'<div class="contact">📞 {esc(c["category"])} · {esc(c["hmo"])}: {esc(c["phones"])} · '
+        f'<a href="{esc(c["url"])}" target="_blank" rel="noopener">{esc(c["url"])}</a></div>'
+        for c in turn.get("contacts", [])
+    )
+    return (f'<details class="sources"><summary>{esc(t["sources"])} ({len(turn["sources"])})</summary>'
+            f"<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{contacts}</details>")
 
 
 def render_chat(session: dict[str, Any]) -> list[ChatMessage]:
-    messages: list[ChatMessage] = []
+    lang = session["lang"]
+    messages = [ChatMessage(role="assistant", content=TEXT[lang]["greeting"])]  # client-side only, never sent
     for turn in session["turns"]:
         messages.append(ChatMessage(role="user", content=turn["user"]))
         if turn.get("error"):
             messages.append(ChatMessage(role="assistant", content=f"⚠️ {turn['error']}"))
             continue
-        messages.append(ChatMessage(role="assistant", content=turn["reply"]))
+        content = turn["reply"]
         if turn.get("sources"):
-            title = f"📚 Sources · מקורות ({len(turn['sources'])})"
-            messages.append(ChatMessage(role="assistant", content=_sources_markdown(turn),
-                                        metadata={"title": title, "status": "done"}))
+            content += "\n\n" + _sources_html(turn, lang)  # sources live inside the same bot message
+        messages.append(ChatMessage(role="assistant", content=content))
     return messages
 
 
-def render_profile(session: dict[str, Any]) -> str:
-    profile = session["user_profile"]
-    lines = [f"### {PHASE_LABELS.get(session['status'], session['status'])}", ""]
-    for field, (he, en) in FIELD_LABELS.items():
+def _phase_key(session: dict[str, Any]) -> str:
+    if session["confirmed"]:
+        return "qa"
+    return session["status"] if session["status"] in PILL_CLASS else "collecting"
+
+
+def render_card(session: dict[str, Any]) -> str:
+    lang, t, profile = session["lang"], TEXT[session["lang"]], session["user_profile"]
+    phase = _phase_key(session)
+    badges = ""
+    for field, classes in (("hmo", HMO_BADGE_CLASS), ("tier", TIER_BADGE_CLASS)):
+        if profile.get(field):
+            badges += badge(_display_value(field, profile[field], lang), classes.get(profile[field], "badge-neutral"))
+    items = []
+    for field in FIELDS:
         value = profile.get(field)
         filled = value not in (None, "")
-        lines.append(f"- {'✅' if filled else '⬜'} **{en} · {he}:** {value if filled else '—'}")
-    if session["confirmed"]:
-        lines.append("\n**Details confirmed.** Ask about dental care, optometry, pregnancy, communication clinics, "
-                     "complementary medicine or health workshops.")
-    turns = len(session["turns"])
-    last = session["turns"][-1] if turns else None
+        shown = esc(_display_value(field, value, lang)) if filled else '<span class="empty">—</span>'
+        items.append(f'<li><span class="label">{"✅" if filled else "⬜"} {esc(t["fields"][field])}</span>'
+                     f'<span class="value">{shown}</span></li>')
+    note = f'<p class="muted" style="margin-top:10px">{esc(t["confirmed_note"])}</p>' if session["confirmed"] else ""
+    last = session["turns"][-1] if session["turns"] else {}
+    request = ""
     if last:
-        lines.append(f"\n<sub>session `{session['session_id']}` · turn {turns} · request `{last['request_id']}`"
-                     f"{f' · {last["latency_ms"]} ms' if last.get('latency_ms') else ''}</sub>")
-    return "\n".join(lines)
+        latency = f" · {last['latency_ms']} ms" if last.get("latency_ms") else ""
+        request = f' · request <code>{esc(last.get("request_id", ""))}</code>{latency}'
+    debug = (f'<details class="debug"><summary>{esc(t["debug"])}</summary><div class="muted">'
+             f'session <code>{esc(session["session_id"])}</code> · turn {len(session["turns"])}{request}'
+             "</div></details>")
+    pill = f'<span class="pill {PILL_CLASS[phase]}">{esc(t["phases"][phase])}</span>'
+    return (f'<div class="card" dir="{direction(lang)}"><h3>{esc(t["details"])}</h3>'
+            f'<div class="badges">{pill}{badges}</div>'
+            f'<ul class="field-list">{"".join(items)}</ul>{note}'
+            f'<p class="muted" style="margin-top:12px">{esc(t["privacy"])}</p>{debug}</div>')
+
+
+def render_header(lang: str) -> str:
+    t = TEXT[lang]
+    classes = ("badge-maccabi", "badge-meuhedet", "badge-clalit")
+    badges = "".join(badge(n, c) for n, c in zip(t["hmos"].split(" · "), classes, strict=True))
+    return header_html(t["title"], t["subtitle"], badges, lang)
 
 
 # --- backend call -------------------------------------------------------------------------
@@ -124,7 +214,7 @@ def _error_text(response: httpx.Response | None, hebrew: bool) -> str:
 async def send(message: str, session: dict[str, Any]):
     message = (message or "").strip()
     if not message:
-        return "", session, render_chat(session), render_profile(session)
+        return "", session, render_chat(session), render_card(session)
     session = copy.deepcopy(session)  # never mutate the incoming state in place
     payload = {
         "phase": session["phase"], "message": message, "user_profile": session["user_profile"],
@@ -141,7 +231,7 @@ async def send(message: str, session: dict[str, Any]):
     except (httpx.HTTPError, ValueError):
         # Keep the state unchanged so the user can simply retry; show the error in the chat only.
         session["turns"].append({"user": message, "error": _error_text(response, hebrew), "request_id": request_id})
-        return "", session, render_chat(session), render_profile(session)
+        return "", session, render_chat(session), render_card(session)
 
     session.update(
         phase=body["phase"], status=body["status"], confirmed=body["confirmed"],
@@ -154,7 +244,7 @@ async def send(message: str, session: dict[str, Any]):
         "user": message, "reply": body["reply"], "language": body["language"], "sources": body["sources"],
         "contacts": body["contacts"], "request_id": body["request_id"], "latency_ms": body["latency_ms"],
     })
-    return "", session, render_chat(session), render_profile(session)
+    return "", session, render_chat(session), render_card(session)
 
 
 def show_pending(message: str, session: dict[str, Any]):
@@ -162,56 +252,63 @@ def show_pending(message: str, session: dict[str, Any]):
     message = (message or "").strip()
     if not message:
         return gr.update(), message, render_chat(session)
-    pending = render_chat(session) + [ChatMessage(role="user", content=message)]  # Gradio shows its own spinner
-    return "", message, pending
+    return "", message, render_chat(session) + [ChatMessage(role="user", content=message)]
 
 
-def start_over():
-    session = new_session()
-    return session, render_chat(session), render_profile(session), ""
+def start_over(session: dict[str, Any] | None = None):
+    fresh = new_session(session["lang"] if session else "he")  # keep the chosen UI language
+    return fresh, render_chat(fresh), render_card(fresh), ""
+
+
+def set_language(choice: str, session: dict[str, Any]):
+    session = {**session, "lang": "he" if choice == LANG_CHOICES[0] else "en"}
+    t = TEXT[session["lang"]]
+    return (choice, session, render_header(session["lang"]), render_chat(session), render_card(session),
+            gr.update(placeholder=t["placeholder"]), gr.update(value=t["start_over"]))
 
 
 # --- layout ---------------------------------------------------------------------------
 
 
 def build_app() -> gr.Blocks:
+    t = TEXT["he"]
     with gr.Blocks(title="HMO Services Assistant") as demo:
         session = gr.State(new_session)
         pending_message = gr.State("")
-        gr.Markdown(
-            "# HMO Services Assistant · עוזר שירותי קופות החולים\n"
-            "Answers about dental care, optometry, pregnancy, communication clinics, complementary medicine and "
-            "health workshops for **מכבי · מאוחדת · כללית**, based on your fund and membership tier. "
-            "Write in Hebrew or English. Start by saying hello · התחילו בכתיבת שלום."
-        )
-        with gr.Row():
-            with gr.Column(scale=3):
-                chatbot = gr.Chatbot(elem_id="chat", height=560, label="Chat", render_markdown=True,
-                                     group_consecutive_messages=False)
-                with gr.Row():
-                    box = gr.Textbox(placeholder="Type a message… · הקלידו הודעה…", show_label=False, scale=5,
-                                     autofocus=True, submit_btn=True)
-            with gr.Column(scale=1, min_width=280):
-                gr.Markdown("## Your details · הפרטים שלך")
-                profile_md = gr.Markdown(elem_id="profile")
-                reset_btn = gr.Button("🔄 Start over · התחלה מחדש", variant="secondary")
-                gr.Markdown(
-                    "<sub>All session state is kept in this browser tab and sent with each message. The server "
-                    "stores nothing between messages.</sub>"
+        with gr.Row(elem_id="lang-row"):
+            lang = gr.Radio(LANG_CHOICES, value=LANG_CHOICES[0], show_label=False, container=False, scale=0,
+                            min_width=190, elem_id="lang-toggle")
+        header = gr.HTML(render_header("he"))
+        with gr.Row(equal_height=False):
+            with gr.Column(scale=3, min_width=340):
+                chatbot = gr.Chatbot(
+                    elem_id="chat", height=600, show_label=False, render_markdown=True, buttons=[],
+                    group_consecutive_messages=False, layout="bubble",
+                    avatar_images=(str(ASSETS / "user.svg"), str(ASSETS / "bot.svg")),
                 )
+                box = gr.Textbox(placeholder=t["placeholder"], show_label=False, autofocus=True, submit_btn=True,
+                                 lines=1, max_lines=4)
+            with gr.Column(scale=1, min_width=300):
+                card = gr.HTML()
+                reset_btn = gr.Button(t["start_over"], variant="secondary", size="md")
 
-        demo.load(lambda s: (render_chat(s), render_profile(s)), inputs=session, outputs=[chatbot, profile_md])
+        demo.load(lambda s: (render_chat(s), render_card(s)), inputs=session, outputs=[chatbot, card])
         box.submit(show_pending, inputs=[box, session], outputs=[box, pending_message, chatbot]).then(
-            send, inputs=[pending_message, session], outputs=[pending_message, session, chatbot, profile_md],
+            send, inputs=[pending_message, session], outputs=[pending_message, session, chatbot, card],
         )
-        reset_btn.click(start_over, outputs=[session, chatbot, profile_md, box])
+        reset_btn.click(start_over, inputs=session, outputs=[session, chatbot, card, box])
+        lang.change(set_language, inputs=[lang, session],
+                    outputs=[lang, session, header, chatbot, card, box, reset_btn], js=SET_DIRECTION_JS)
     return demo
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     port = int(os.getenv("FRONTEND_PORT", "7861"))
-    build_app().queue(default_concurrency_limit=32).launch(server_name="127.0.0.1", server_port=port, css=CSS)
+    build_app().queue(default_concurrency_limit=32).launch(
+        server_name="127.0.0.1", server_port=port, theme=THEME, css=CSS, head=HEAD,
+        allowed_paths=[str(ASSETS)],
+    )
 
 
 if __name__ == "__main__":
